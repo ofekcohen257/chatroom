@@ -13,9 +13,11 @@
     "express": "~5.2.1",
     "express-session": "^1.18.2",
     "http-errors": "~2.0.1",
+    "latest": "^0.2.0",
     "mariadb": "^3.4.5",
     "morgan": "~1.10.1",
     "mysql2": "^3.16.0",
-    "sequelize": "^6.37.7"
+    "sequelize": "^6.37.7",
+    "sqlite3": "^5.1.7"
   }
 }
