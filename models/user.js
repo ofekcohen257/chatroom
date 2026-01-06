@@ -21,10 +21,6 @@ const User = sequelize.define('User', {
         type: DataTypes.STRING,
         allowNull: false
     },
-    username: {
-        type: DataTypes.STRING,
-        allowNull: false
-    },
     firstName: {
         type: DataTypes.STRING,
         allowNull: false
@@ -58,10 +54,10 @@ User.emailExists = async function(email) {
  * @returns {Promise<User>}
  */
 User.createUser = async function(userData) {
-    const { email, password, username, firstName, lastName } = userData;
+    const { email, password, firstName, lastName } = userData;
 
-    if (!email || !password || !username || !firstName || !lastName) {
-        throw new Error('Email, password, username, first name and last name are required');
+    if (!email || !password || !firstName || !lastName) {
+        throw new Error('Email, password, first name and last name are required');
     }
 
     const exists = await User.emailExists(email);
@@ -69,7 +65,7 @@ User.createUser = async function(userData) {
         throw new Error(`User with email ${email} already exists`);
     }
 
-    return await User.create({ email, password, username, firstName, lastName });
+    return await User.create({ email, password, firstName, lastName });
 };
 
 module.exports = User;

@@ -19,9 +19,6 @@ exports.login = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        // Validate input
-        validators.validateLogin({ email, password });
-
         // Find user
         const user = await User.findOne({ where: { email } });
 
@@ -69,14 +66,8 @@ exports.showRegistrationPage = (req, res, next) => {
  */
 exports.validateEmail = async (req, res, next) => {
     const { email } = req.body;
-
     try {
-        if (!validators.isValidEmail(email)) {
-            return res.status(400).json({
-                message: 'Invalid email format'
-            });
-        }
-
+        console.log(req.body);
         const userExists = await User.emailExists(email);
 
         if (userExists) {
@@ -88,6 +79,7 @@ exports.validateEmail = async (req, res, next) => {
         res.json({ success: true });
 
     } catch (err) {
+        console.error("DETAILED ERROR:", err);
         res.status(500).json({
             message: 'An error occurred during validation'
         });
@@ -99,16 +91,21 @@ exports.validateEmail = async (req, res, next) => {
  */
 exports.register = async (req, res, next) => {
     try {
-        const { email, password, username, firstName, lastName } = req.body;
+        const { email, password, firstName, lastName } = req.body;
 
-        // Validate input
-        validators.validateRegistration({ email, password, username });
+
+        const userExists = await User.emailExists(email);
+        if (userExists) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email is already registered'
+            });
+        }
 
         // Create user
         const user = await User.createUser({
             email,
             password,
-            username,
             firstName,
             lastName
         });

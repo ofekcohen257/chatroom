@@ -1,5 +1,3 @@
-// public/javascripts/register.js
-
 const stage1Form = document.getElementById('stage1Form');
 const stage2Form = document.getElementById('stage2Form');
 const backBtn = document.getElementById('backBtn');
@@ -101,14 +99,7 @@ stage2Form.addEventListener('submit', async (e) => {
         return;
     }
 
-    // Validate password length
-    if (password.length < 6) {
-        showError('Password must be at least 6 characters long');
-        return;
-    }
 
-    // Create username from first and last name
-    const username = `${formData.firstName}${formData.lastName}`.replace(/\s+/g, '');
 
     try {
         // Submit registration via API
@@ -120,7 +111,6 @@ stage2Form.addEventListener('submit', async (e) => {
             body: JSON.stringify({
                 email: formData.email,
                 password: password,
-                username: username,
                 firstName: formData.firstName,
                 lastName: formData.lastName
             })
@@ -134,7 +124,7 @@ stage2Form.addEventListener('submit', async (e) => {
         }
 
         // Success! Redirect to login
-        showSuccess('Registration successful! Redirecting to login...');
+        showSuccess('You are now registered.');
         setTimeout(() => {
             window.location.href = '/';
         }, 2000);
@@ -144,3 +134,7 @@ stage2Form.addEventListener('submit', async (e) => {
         console.error('Error:', error);
     }
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+
+})
