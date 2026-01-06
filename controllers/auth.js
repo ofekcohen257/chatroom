@@ -7,7 +7,7 @@ const REGISTER_TIMEOUT = 30;
 /**
  * Display login page
  */
-exports.showLoginPage = (req, res, next) => {
+exports.showLoginPage = (req, res) => {
     // Check if there's a success message from registration
     const successMessage = req.cookies.registrationSuccess || null;
 
@@ -27,7 +27,7 @@ exports.showLoginPage = (req, res, next) => {
 /**
  * Handle login POST request
  */
-exports.login = async (req, res, next) => {
+exports.login = async (req, res) => {
     try {
         let { email, password } = req.body;
 
@@ -72,7 +72,7 @@ exports.login = async (req, res, next) => {
 /**
  * Display registration page
  */
-exports.showRegistrationPage = (req, res, next) => {
+exports.showRegistrationPage = (req, res) => {
     // Check if there's registration data in cookies
     const registrationData = req.cookies.registrationData;
 
@@ -117,7 +117,7 @@ exports.showRegistrationPage = (req, res, next) => {
 /**
  * Validate email endpoint (for AJAX)
  */
-exports.validateEmail = async (req, res, next) => {
+exports.validateEmail = async (req, res) => {
     let { email } = req.body;
 
     try {
@@ -145,7 +145,7 @@ exports.validateEmail = async (req, res, next) => {
 /**
  * Store registration data in cookie (called from frontend after stage 1 validation)
  */
-exports.storeRegistrationData = (req, res, next) => {
+exports.storeRegistrationData = (req, res) => {
     try {
         let { firstName, lastName, email } = req.body;
 
@@ -181,7 +181,7 @@ exports.storeRegistrationData = (req, res, next) => {
 /**
  * Handle registration POST request (REST API - returns JSON)
  */
-exports.register = async (req, res, next) => {
+exports.register = async (req, res) => {
     try {
         let { email, password, firstName, lastName } = req.body;
 
