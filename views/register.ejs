@@ -2,35 +2,50 @@
 <body>
 <main class="container mt-5">
     <div class="card p-4 shadow-sm">
-        <!-- Stage 1: Username & Email -->
+        <!-- Stage 1: First Name, Last Name & Email -->
         <form id="stage1Form" style="display: block;">
             <h3 class="mb-4">Create Account - Step 1</h3>
             <div class="mb-3">
                 <label for="firstName" class="form-label">First Name</label>
-                <input type="text" class="form-control" id="firstName" required>
+                <input type="text" class="form-control" id="firstName"
+                       pattern="[a-zA-Z]+"
+                       minlength="3"
+                       maxlength="32"
+                       required
+                       value="<%= locals.firstName || '' %>"
+                       title="Only letters allowed">
             </div>
             <div class="mb-3">
                 <label for="lastName" class="form-label">Last Name</label>
-                <input type="text" class="form-control" id="lastName" required>
+                <input type="text" class="form-control" id="lastName"
+                       pattern="[a-zA-Z]+"
+                       minlength="3"
+                       maxlength="32"
+                       required
+                       value="<%= locals.lastName || '' %>"
+                       title="Only letters allowed">
             </div>
             <div class="mb-3">
                 <label for="email" class="form-label">Email</label>
-                <input type="email" class="form-control" id="email" maxlength="64" required>
-                <div class="invalid-feedback" id="emailError"></div>
+                <input type="email" class="form-control" id="email"
+                       maxlength="32"
+                       required
+                       value="<%= locals.email || '' %>"
+                       oninput="this.value = this.value.toLowerCase()">
             </div>
             <button class="btn btn-primary w-100" type="submit">Next</button>
         </form>
 
         <!-- Stage 2: Password -->
-        <form id="stage2Form" style="display: none;">
+        <form id="stage2Form" style="<%= locals.showStage2 ? 'display: block;' : 'display: none;' %>">
             <h3 class="mb-4">Create Account - Step 2</h3>
             <div class="mb-3">
                 <label for="password" class="form-label">Password</label>
-                <input type="password" class="form-control" id="password" minlength="6" maxlength="64" required>
+                <input type="password" class="form-control" id="password" maxlength="32" required>
             </div>
             <div class="mb-3">
                 <label for="verifyPassword" class="form-label">Verify Password</label>
-                <input type="password" class="form-control" id="verifyPassword" minlength="6" maxlength="64" required>
+                <input type="password" class="form-control" id="verifyPassword" maxlength="32" required>
             </div>
             <div class="d-flex gap-2">
                 <button class="btn btn-secondary" type="button" id="backBtn">Back</button>

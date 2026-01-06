@@ -22,8 +22,8 @@ exports.isValidPassword = (password) => {
     if (!password || typeof password !== 'string') {
         return false;
     }
-    // At least 6 characters
-    return password.length >= 6;
+    // max 32 characters
+    return password.length <= 32;
 };
 
 /**
@@ -49,7 +49,7 @@ exports.isValidUsername = (username) => {
  * @throws {Error} if validation fails
  */
 exports.validateRegistration = (data) => {
-    const { email, password, username } = data;
+    const { email, password } = data;
 
     if (!this.isValidEmail(email)) {
         throw new Error('Invalid email format');
@@ -57,10 +57,6 @@ exports.validateRegistration = (data) => {
 
     if (!this.isValidPassword(password)) {
         throw new Error('Password must be at least 6 characters long');
-    }
-
-    if (!this.isValidUsername(username)) {
-        throw new Error('Username must be at least 3 characters and contain only letters, numbers, and underscores');
     }
 };
 
@@ -82,3 +78,4 @@ exports.validateLogin = (data) => {
         throw new Error('Password is required');
     }
 };
+
