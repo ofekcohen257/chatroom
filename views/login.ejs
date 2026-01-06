@@ -9,21 +9,35 @@
 </div>
 
 
-    <main class="container mt-5">
-        <form class="card p-4 shadow-sm" action="/login" method="POST">
-            <div class="mb-3">
-                <label for="email" class="form-label">Email address</label>
-                <input type="email" class="form-control" name="email" id="email" maxlength="32" required oninput="this.value = this.value.toLowerCase()">
+<main class="container mt-5">
+    <% if (locals.successMessage) { %>
+        <div class="alert alert-success text-center">
+            <%= successMessage %>
+        </div>
+    <% } %>
+
+    <form class="card p-4 shadow-sm" action="/login" method="POST">
+        <% if (locals.error) { %>
+            <div class="alert alert-danger">
+                <%= error %>
             </div>
-            <div class="mb-3">
-                <label for="password" class="form-label">Password</label>
-                <input type="password" class="form-control" name="password" id="password" maxlength="32" required oninput="this.value = this.value.toLowerCase()">
-            </div>
-            <button class="btn btn-primary" type="submit">Login</button>
-            <div class="mt-3 text-center">
-                <span class="text-muted">Don't have an account?</span>
-                <a href="/register" class="btn btn-link">Register</a>
-            </div>
-        </form>
-    </main>
+        <% } %>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email address</label>
+            <input type="email" class="form-control" name="email" id="email"
+                   maxlength="32" required
+                   oninput="this.value = this.value.toLowerCase()">
+        </div>
+        <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" class="form-control" name="password" id="password"
+                   maxlength="32" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Login</button>
+        <div class="mt-3 text-center">
+            <span class="text-muted">Don't have an account?</span>
+            <a href="/register" class="btn btn-link">Register</a>
+        </div>
+    </form>
+</main>
 <%- include('includes/end.ejs') %>
