@@ -1,9 +1,14 @@
-var express = require('express');
-var router = express.Router();
+// routes/index.js
+const express = require('express');
+const router = express.Router();
 
-/* GET home page. */
-router.get('/', function(req, res, next) {
-  res.render('index', { title: 'Express' });
-});
+// Load the controller
+const authController = require('../controllers/auth');
+
+// GET login page
+router.get('/', authController.showLoginPage);
+
+// POST login (form submits to /login)
+router.post('/login', authController.login);
 
 module.exports = router;
