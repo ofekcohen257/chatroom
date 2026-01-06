@@ -1,6 +1,14 @@
 <%- include('includes/head.ejs') %>
 </head>
 <body>
+<div class="welcome-banner text-center">
+    <img src="/images/welcome.png"
+         alt="Welcome to my chatroom"
+         class="img-fluid"
+         style="max-height: 550px; width: auto;">
+</div>
+
+
     <main class="container mt-5">
         <form class="card p-4 shadow-sm" action="/login" method="POST">
             <div class="mb-3">
