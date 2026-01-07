@@ -4,7 +4,7 @@ const express = require('express');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
-const sequelize = require('./models/index');
+// const sequelize = require('./models/index'); // Not needed for array storage
 
 // Load routes
 const indexRouter = require('./routes/index');
@@ -26,7 +26,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Database initialization
+/* DATABASE INITIALIZATION - COMMENTED OUT (not needed for array storage)
 (async () => {
   try {
     await sequelize.authenticate();
@@ -37,6 +37,9 @@ app.use(express.static(path.join(__dirname, 'public')));
     console.error('Unable to connect to the database:', error);
   }
 })();
+*/
+
+console.log('Using in-memory array storage - ready to go!');
 
 // Routes
 app.use('/', indexRouter);
