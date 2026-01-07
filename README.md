@@ -32,12 +32,14 @@ A secure web-based authentication system built with Node.js, Express, and EJS te
 - Back button to return to Step 1
 
 ### Security Features
-- **30-Second Registration Timeout** - Cookie-based temporary data storage
-- **Server-Side Validation** - Name format, email uniqueness checks
+- **30-Second Registration Timeout** - Cookie-based temporary data storage with enforcement on all actions
+- **Input Sanitization** - All inputs trimmed; spaces-only input treated as empty
+- **Server-Side Validation** - Comprehensive validation for all fields (format, empty, length)
 - **Client-Side Validation** - HTML5 form validation with pattern matching
-- **httpOnly Cookies** - Secure cookie handling
-- **Case-Insensitive Email** - Automatic lowercase conversion
+- **httpOnly Cookies** - Secure cookie handling prevents XSS attacks
+- **Case-Insensitive Email** - Automatic lowercase conversion and validation
 - **Double Email Check** - Validated at Step 1 and final submission
+- **Empty Input Protection** - Multi-layer defense against empty/spaces-only submissions
 
 ### Cookie & Session Management
 - **Registration Cookie** - Stores form data for 30 seconds during registration
@@ -95,7 +97,7 @@ A secure web-based authentication system built with Node.js, Express, and EJS te
 │   └── images/
 │       └── welcome.png         # Welcome banner
 ├── utils/
-│   └── validators.js           # Validation functions
+│   └── validators.js           # Validation & sanitization functions
 └── views/
     ├── chatroom.ejs            # Chatroom page
     ├── login.ejs               # Login page
@@ -205,44 +207,52 @@ const REGISTER_TIMEOUT = 30; // seconds
 
 ## 🔒 Security Features
 
-### Input Validation
-- **Client-Side**: HTML5 pattern matching, required fields, length limits
-- **Server-Side**: Name format validation, email format validation
+### Input Sanitization & Validation
+
+#### Multi-Layer Defense System
+
+**Layer 1: Client-Side (HTML5)**
+- `required` attributes prevent empty submission
+- `pattern="[a-zA-Z]+"` for names (letters only)
+- `type="email"` for email validation
+- `minlength` and `maxlength` constraints
+
+**Layer 2: Server-Side Sanitization**
+- **All inputs trimmed** - Leading/trailing whitespace removed
+- **Spaces-only treated as empty** - Per professor's requirements
+- **Email normalized** - Converted to lowercase
+- **Names preserved** - Case validated before storage
+
+**Layer 3: Server-Side Validation**
+- **First Name**: Empty check, letters only (a-z), 3-32 characters
+- **Last Name**: Empty check, letters only (a-z), 3-32 characters
+- **Email**: Empty check, valid format validation, uniqueness check
+- **Password**: Empty check, maximum 32 characters
+
+**Layer 4: Business Logic**
+- Email existence checked twice (Step 1 and final submission)
+- Cookie timeout validation on all actions (Register and Back buttons)
+- Session-based authentication for protected routes
 
 ### Cookie Security
 - **httpOnly**: Prevents XSS attacks by restricting JavaScript access
 - **maxAge**: Automatic expiration after 30 seconds for registration data
-- **Signed Cookies**: Session cookies are signed for integrity
+- **Timestamp Preservation**: Timer never resets once registration starts
+- **Secure Storage**: Session cookies signed for integrity
 
 ### Session Security
-- Session data stored server-side
-- Session ID in cookie only
-- Automatic session expiration
+- Session data stored server-side only
+- Session ID in httpOnly cookie
+- 24-hour session expiration
+- Automatic cleanup of expired sessions
 
----
-
-## 🧪 Testing
-
-### Test Registration Timeout
-
-1. Fill Step 1 and click "Next"
-2. Wait 31 seconds
-3. Click "Register" or "Back"
-4. **Expected**: Error message "Registration timeout expired. Please start again."
-5. Redirect to Step 1 with cleared form
-
-### Test Form Persistence
-
-1. Fill Step 1 and click "Next"
-2. Within 30 seconds, refresh the page
-3. **Expected**: Step 2 shows with data preserved
-
-### Test Email Validation
-
-1. Attempt to register with existing email
-2. **Expected**: Error message "this email is already in use, please choose another one"
-
----
+### Attack Prevention
+- ✅ Empty input attacks blocked
+- ✅ Spaces-only input rejected
+- ✅ Direct API calls validated
+- ✅ Bypassed HTML5 validation caught server-side
+- ✅ Malformed data sanitized and validated
+- ✅ Concurrent registration attempts handled
 
 ## 📦 Dependencies
 
@@ -269,11 +279,45 @@ const REGISTER_TIMEOUT = 30; // seconds
 
 ---
 
+## ✅ Key Implementation Details
+
+### Sanitization Functions (`utils/validators.js`)
+
+```javascript
+// Sanitizes email - trim and lowercase
+exports.sanitizeString = (str) => {
+    return str ? str.trim().toLowerCase() : '';
+};
+
+// Sanitizes names - trim only (preserve case for validation)
+exports.sanitizeName = (name) => {
+    return name ? name.trim() : '';
+};
+```
+
+### Validation Functions
+
+- `isValidName()` - Validates 3-32 letters, rejects empty/spaces-only
+- `isValidEmail()` - Validates email format, rejects empty/spaces-only
+- `isValidPassword()` - Validates password constraints
+
+### Cookie Timeout Logic
+
+The 30-second timer:
+- Starts when Step 1 is submitted
+- **Never resets** (timestamp preserved through updates)
+- Enforced on both "Register" and "Back" buttons
+- Validated on page refresh
+- Browser automatically deletes cookie after 30 seconds
+
+---
+
 ## 🔮 Future Enhancements
 
 - [ ] Database integration (SQLite/PostgreSQL)
 - [ ] Password hashing with bcrypt
 - [ ] Email verification system
+- [ ] Minimum password length requirement
 - [ ] Password strength meter
 - [ ] Remember me functionality
 - [ ] Rate limiting for login attempts
