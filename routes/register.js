@@ -1,12 +1,12 @@
+// routes/register.js
 const express = require('express');
-
-// Load the controller
-const authController = require('../controllers/auth');
-
 const router = express.Router();
 
-// GET registration page
-router.get('/', authController.showRegistrationPage);
+const authController = require('../controllers/auth');
+const { redirectIfAuth } = require('../middleware/auth');
+
+// GET registration page - redirect if already authenticated
+router.get('/', redirectIfAuth, authController.showRegistrationPage);
 
 // POST validate email (AJAX endpoint)
 router.post('/validate', authController.validateEmail);
