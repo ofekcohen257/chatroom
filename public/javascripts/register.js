@@ -1,3 +1,6 @@
+// register.js - Registration page specific logic
+// Note: This file depends on common.js being loaded first
+
 // Store form data
 let formData = {
     firstName: '',
@@ -6,44 +9,14 @@ let formData = {
     password: ''
 };
 
-// Helper functions
-const showError = (message) => {
-    const errorMessage = document.getElementById('errorMessage');
-    const successMessage = document.getElementById('successMessage');
-    errorMessage.textContent = message;
-    errorMessage.style.display = 'block';
-    successMessage.style.display = 'none';
-};
-
-const showSuccess = (message) => {
-    const errorMessage = document.getElementById('errorMessage');
-    const successMessage = document.getElementById('successMessage');
-    successMessage.textContent = message;
-    successMessage.style.display = 'block';
-    errorMessage.style.display = 'none';
-};
-
-const hideMessages = () => {
-    const errorMessage = document.getElementById('errorMessage');
-    const successMessage = document.getElementById('successMessage');
-    errorMessage.style.display = 'none';
-    successMessage.style.display = 'none';
-};
-
-// Validate name (letters only)
-const isValidName = (name) => {
-    const nameRegex = /^[a-zA-Z]+$/;
-    return nameRegex.test(name);
-};
-
 // Handle Stage 1 submission
 const handleStage1Submit = async (e) => {
     e.preventDefault();
     hideMessages();
 
-    const firstName = document.getElementById('firstName').value.trim().toLowerCase();
-    const lastName = document.getElementById('lastName').value.trim().toLowerCase();
-    const email = document.getElementById('email').value.trim().toLowerCase();
+    const firstName = toLowerCase(document.getElementById('firstName').value);
+    const lastName = toLowerCase(document.getElementById('lastName').value);
+    const email = toLowerCase(document.getElementById('email').value);
 
     // Basic validation
     if (!firstName || !lastName || !email) {
@@ -51,43 +24,19 @@ const handleStage1Submit = async (e) => {
         return;
     }
 
-    // Validate names contain only letters
-    if (!isValidName(firstName)) {
-        showError('First name must contain only letters');
-        return;
-    }
-    if (!isValidName(lastName)) {
-        showError('Last name must contain only letters');
-        return;
-    }
-
     try {
         // Validate email via API
-        const response = await fetch('/register/validate', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ email })
-        });
+        const result = await postJSON('/register/validate', { email });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            showError(data.message || 'Email validation failed');
+        if (!result.ok) {
+            showError(result.data.message || 'Email validation failed');
             return;
         }
 
         // Store data in cookie via server
-        const storeResponse = await fetch('/register/store', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ firstName, lastName, email })
-        });
+        const storeResult = await postJSON('/register/store', { firstName, lastName, email });
 
-        if (!storeResponse.ok) {
+        if (!storeResult.ok) {
             showError('Failed to store registration data');
             return;
         }
@@ -132,52 +81,41 @@ const handleStage2Submit = async (e) => {
         return;
     }
 
+    if (password.length === 0) {
+        showError('Password is required');
+        return;
+    }
+
     try {
         // Submit registration via API
-        const response = await fetch('/register', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                email: formData.email,
-                password: password,
-                firstName: formData.firstName,
-                lastName: formData.lastName
-            })
+        const result = await postJSON('/register', {
+            email: formData.email,
+            password: password,
+            firstName: formData.firstName,
+            lastName: formData.lastName
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
+        if (!result.ok) {
             // Check if timeout occurred or email already exists
-            if (data.timeout) {
-                showError(data.message);
-                // Redirect to stage 1 after a delay
-                setTimeout(() => {
-                    location.href = '/register';
-                }, 2000);
+            if (result.data.timeout) {
+                showError(result.data.message);
+                redirectAfter('/register', 2000);
                 return;
             }
 
-            if (data.emailExists) {
-                showError(data.message);
-                // Redirect to stage 1 after a delay
-                setTimeout(() => {
-                    location.href = '/register';
-                }, 2000);
+            if (result.data.emailExists) {
+                showError(result.data.message);
+                redirectAfter('/register', 2000);
                 return;
             }
 
-            showError(data.message || 'Registration failed');
+            showError(result.data.message || 'Registration failed');
             return;
         }
 
         // Success! Redirect to login
         showSuccess('Registration successful. Redirecting to login...');
-        setTimeout(() => {
-            location.href = '/';
-        }, 1500);
+        redirectAfter('/', 1500);
 
     } catch (error) {
         showError('An error occurred. Please try again.');
@@ -207,7 +145,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Load form data from cookie if available (already pre-populated by server in EJS)
     // Check if we're on stage 2 and need to restore formData
-    if (stage2Form.style.display === 'block') {
+    if (stage2Form && stage2Form.style.display === 'block') {
         const firstNameInput = document.getElementById('firstName');
         const lastNameInput = document.getElementById('lastName');
         const emailInput = document.getElementById('email');
