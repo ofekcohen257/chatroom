@@ -86,32 +86,29 @@ exports.login = async (req, res) => {
  * Display registration page
  */
 exports.showRegistrationPage = (req, res) => {
-    const registrationData = req.cookies.registrationData;
+    const registrationDataCookie = req.cookies.registrationData;
+    let registrationDataValid = null;
 
-    let firstName = '';
-    let lastName = '';
-    let email = '';
-    let showStage2 = false;
-
-    if (registrationData) {
+    if (registrationDataCookie) {
         try {
-            const data = JSON.parse(registrationData);
+            const data = JSON.parse(registrationDataCookie);
             const now = Date.now();
             const cookieAge = (now - data.timestamp) / 1000;
 
-            // If within REGISTER_TIMEOUT, use the data
-            if (cookieAge < REGISTER_TIMEOUT) {
-                firstName = data.firstName || '';
-                lastName = data.lastName || '';
-                email = data.email || '';
-                showStage2 = data.stage2 || false;
+            if (cookieAge < REGISTER_TIMEOUT && data.firstName && data.lastName && data.email) {
+                registrationDataValid = data;
             } else {
                 res.clearCookie('registrationData');
             }
-        } catch (e) {
+        } catch {
             res.clearCookie('registrationData');
         }
     }
+
+    const firstName = registrationDataValid?.firstName || '';
+    const lastName = registrationDataValid?.lastName || '';
+    const email = registrationDataValid?.email || '';
+    const showStage2 = registrationDataValid?.stage2 || false;
 
     res.render('register', {
         pageTitle: 'Registration',
@@ -155,31 +152,28 @@ exports.validateEmail = async (req, res) => {
  */
 exports.storeRegistrationData = (req, res) => {
     try {
-        let { firstName, lastName, email } = req.body;
+        const { firstName = '', lastName = '', email = '', stage2 } = req.body;
 
-        firstName = firstName.toLowerCase();
-        lastName = lastName.toLowerCase();
-        email = email.toLowerCase();
-
+        // Build cookie data
         const cookieData = {
             firstName,
             lastName,
             email,
-            stage2: true,
+            stage2: !!stage2, // boolean
             timestamp: Date.now()
         };
 
+        // Store/update cookie
         res.cookie('registrationData', JSON.stringify(cookieData), {
             maxAge: REGISTER_TIMEOUT * 1000,
-            httpOnly: false
+            httpOnly: false, // allow client-side JS to read if needed
+            path: '/register'
         });
 
-        res.json({ success: true });
-
+        return res.json({ ok: true });
     } catch (err) {
-        res.status(500).json({
-            message: 'An error occurred storing registration data'
-        });
+        console.error('storeRegistrationData error', err);
+        res.status(500).json({ ok: false, message: 'Failed to store registration data' });
     }
 };
 

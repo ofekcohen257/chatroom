@@ -55,10 +55,36 @@ const handleStage1Submit = async (e) => {
 };
 
 // Handle back button
-const handleBackButton = () => {
+const handleBackButton = async () => {
     hideMessages();
+
+    // Update UI immediately
     document.getElementById('stage2Form').style.display = 'none';
     document.getElementById('stage1Form').style.display = 'block';
+
+    // Grab current Stage 1 input values
+    const firstName = document.getElementById('firstName')?.value || '';
+    const lastName  = document.getElementById('lastName')?.value || '';
+    const email     = document.getElementById('email')?.value || '';
+
+    // Update local formData too
+    formData = { firstName, lastName, email, password: '' };
+
+    // Send update to server to mark stage2: false in the cookie
+    try {
+        const result = await postJSON('/register/store', {
+            firstName,
+            lastName,
+            email,
+            stage2: false
+        });
+
+        if (!result.ok) {
+            console.warn('Could not update registration cookie on server:', result.data?.message);
+        }
+    } catch (err) {
+        console.error('Failed to update registration cookie:', err);
+    }
 };
 
 // Handle Stage 2 submission
