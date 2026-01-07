@@ -8,10 +8,8 @@ const REGISTER_TIMEOUT = 30;
  * Display login page
  */
 exports.showLoginPage = (req, res) => {
-    // Check if there's a success message from registration
     const successMessage = req.cookies.registrationSuccess || null;
 
-    // Clear the success message cookie after displaying it
     if (successMessage) {
         res.clearCookie('registrationSuccess');
     }
@@ -31,10 +29,8 @@ exports.login = async (req, res) => {
     try {
         let { email, password } = req.body;
 
-        // Convert email to lowercase for case-insensitive comparison
         email = email.toLowerCase();
 
-        // Find user
         const user = await User.findOne({ where: { email } });
 
         if (!user) {
@@ -46,7 +42,7 @@ exports.login = async (req, res) => {
             });
         }
 
-        // TODO: Add password comparison (use bcrypt in production)
+        // TODO: Use bcrypt.compare() in production
         if (user.password !== password) {
             return res.status(401).render('login', {
                 pageTitle: 'My ChatRoom',
@@ -56,8 +52,25 @@ exports.login = async (req, res) => {
             });
         }
 
-        // TODO: Set up session/JWT token
-        res.redirect('/chat');
+        // Set session - User is now logged in
+        req.session.userId = user.id;
+        req.session.userEmail = user.email;
+        req.session.userFirstName = user.firstName;
+        req.session.userLastName = user.lastName;
+
+        // Save session and redirect
+        req.session.save((err) => {
+            if (err) {
+                console.error('Session save error:', err);
+                return res.status(500).render('login', {
+                    pageTitle: 'My ChatRoom',
+                    path: '/login',
+                    error: 'Login failed. Please try again.',
+                    successMessage: null
+                });
+            }
+            res.redirect('/chatroom');
+        });
 
     } catch (err) {
         res.status(400).render('login', {
@@ -73,7 +86,6 @@ exports.login = async (req, res) => {
  * Display registration page
  */
 exports.showRegistrationPage = (req, res) => {
-    // Check if there's registration data in cookies
     const registrationData = req.cookies.registrationData;
 
     let firstName = '';
@@ -81,25 +93,22 @@ exports.showRegistrationPage = (req, res) => {
     let email = '';
     let showStage2 = false;
 
-    // If cookie exists and hasn't expired, pre-populate the form
     if (registrationData) {
         try {
             const data = JSON.parse(registrationData);
             const now = Date.now();
-            const cookieAge = (now - data.timestamp) / 1000; // in seconds
+            const cookieAge = (now - data.timestamp) / 1000;
 
             // If within REGISTER_TIMEOUT, use the data
-            if (cookieAge <= REGISTER_TIMEOUT) {
+            if (cookieAge < REGISTER_TIMEOUT) {
                 firstName = data.firstName || '';
                 lastName = data.lastName || '';
                 email = data.email || '';
                 showStage2 = data.stage2 || false;
             } else {
-                // Timeout expired, clear the cookie
                 res.clearCookie('registrationData');
             }
         } catch (e) {
-            // Invalid cookie data, clear it
             res.clearCookie('registrationData');
         }
     }
@@ -121,7 +130,6 @@ exports.validateEmail = async (req, res) => {
     let { email } = req.body;
 
     try {
-        // Convert email to lowercase for case-insensitive comparison
         email = email.toLowerCase();
 
         const userExists = await User.emailExists(email);
@@ -149,24 +157,21 @@ exports.storeRegistrationData = (req, res) => {
     try {
         let { firstName, lastName, email } = req.body;
 
-        // Convert to lowercase for case-insensitive storage
         firstName = firstName.toLowerCase();
         lastName = lastName.toLowerCase();
         email = email.toLowerCase();
 
-        // Create cookie data with timestamp
         const cookieData = {
             firstName,
             lastName,
             email,
-            stage2: true, // Indicate user is on stage 2
+            stage2: true,
             timestamp: Date.now()
         };
 
-        // Set cookie with REGISTER_TIMEOUT expiry
         res.cookie('registrationData', JSON.stringify(cookieData), {
-            maxAge: REGISTER_TIMEOUT * 1000, // Convert to milliseconds
-            httpOnly: false // Allow client-side access
+            maxAge: REGISTER_TIMEOUT * 1000,
+            httpOnly: false
         });
 
         res.json({ success: true });
@@ -185,12 +190,10 @@ exports.register = async (req, res) => {
     try {
         let { email, password, firstName, lastName } = req.body;
 
-        // Convert to lowercase for case-insensitive comparison
         email = email.toLowerCase();
         firstName = firstName.toLowerCase();
         lastName = lastName.toLowerCase();
 
-        // Check if registration data exists in cookie and is still valid
         const registrationData = req.cookies.registrationData;
 
         if (registrationData) {
@@ -200,7 +203,7 @@ exports.register = async (req, res) => {
                 const cookieAge = (now - data.timestamp) / 1000;
 
                 // If timeout expired, return error
-                if (cookieAge > REGISTER_TIMEOUT) {
+                if (cookieAge >= REGISTER_TIMEOUT) {
                     res.clearCookie('registrationData');
                     return res.status(400).json({
                         success: false,
@@ -209,7 +212,6 @@ exports.register = async (req, res) => {
                     });
                 }
             } catch (e) {
-                // Invalid cookie
                 res.clearCookie('registrationData');
                 return res.status(400).json({
                     success: false,
@@ -222,11 +224,10 @@ exports.register = async (req, res) => {
         // Check if email already exists (double-check for concurrent registrations)
         const userExists = await User.emailExists(email);
         if (userExists) {
-            // Clear the cookie and return error
             res.clearCookie('registrationData');
             return res.status(400).json({
                 success: false,
-                message: 'This email is already in use, please choose another one',
+                message: 'this email is already in use, please choose another one',
                 emailExists: true
             });
         }
@@ -239,16 +240,13 @@ exports.register = async (req, res) => {
             lastName
         });
 
-        // Clear registration data cookie
         res.clearCookie('registrationData');
 
-        // Set success message cookie for login page
-        res.cookie('registrationSuccess', 'You are now registered', {
-            maxAge: 60000, // 1 minute
+        res.cookie('registrationSuccess', 'you are now registered', {
+            maxAge: 60000,
             httpOnly: true
         });
 
-        // Return success JSON
         res.status(201).json({
             success: true,
             message: 'Registration successful',

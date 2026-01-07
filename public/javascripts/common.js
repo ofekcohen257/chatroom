@@ -76,7 +76,7 @@ const postJSON = async (url, data) => {
 // Redirect after delay
 const redirectAfter = (url, delay = 1500) => {
     setTimeout(() => {
-        window.location.href = url;
+        location.href = url;
     }, delay);
 };
 

@@ -1,4 +1,4 @@
-// models/index.js
+// models/login.js
 
 /*
  * THIS FILE IS NO LONGER NEEDED FOR ARRAY-BASED STORAGE
