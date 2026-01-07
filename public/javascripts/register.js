@@ -75,7 +75,7 @@ const handleBackButton = async () => {
         // Check if timeout occurred
         if (!result.ok && result.data?.timeout) {
             showError(result.data.message);
-            redirectAfter('/register', 2000);
+            redirectAfter('/register', 1000);
             return;
         }
 
@@ -135,13 +135,13 @@ const handleStage2Submit = async (e) => {
             // Check if timeout occurred or email already exists
             if (result.data.timeout) {
                 showError(result.data.message);
-                redirectAfter('/register', 2000);
+                redirectAfter('/register', 1000);
                 return;
             }
 
             if (result.data.emailExists) {
                 showError(result.data.message);
-                redirectAfter('/register', 2000);
+                redirectAfter('/register', 1000);
                 return;
             }
 
