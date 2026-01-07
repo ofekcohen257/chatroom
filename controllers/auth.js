@@ -1,5 +1,6 @@
 // controllers/auth.js
 const User = require('../models/user');
+const validators = require('../utils/validators');
 
 // REGISTER_TIMEOUT in seconds (30 seconds as per requirements)
 const REGISTER_TIMEOUT = 30;
@@ -136,7 +137,7 @@ exports.validateEmail = async (req, res) => {
 
         if (userExists) {
             return res.status(400).json({
-                message: 'Email is already registered'
+                message: 'this email is already in use, please choose another one'
             });
         }
 
@@ -157,6 +158,19 @@ exports.storeRegistrationData = (req, res) => {
     try {
         let { firstName, lastName, email } = req.body;
 
+        // Validate names before converting to lowercase
+        if (!validators.isValidName(firstName)) {
+            return res.status(400).json({
+                message: 'First name must be 3-32 letters only'
+            });
+        }
+
+        if (!validators.isValidName(lastName)) {
+            return res.status(400).json({
+                message: 'Last name must be 3-32 letters only'
+            });
+        }
+
         firstName = firstName.toLowerCase();
         lastName = lastName.toLowerCase();
         email = email.toLowerCase();
@@ -171,7 +185,7 @@ exports.storeRegistrationData = (req, res) => {
 
         res.cookie('registrationData', JSON.stringify(cookieData), {
             maxAge: REGISTER_TIMEOUT * 1000,
-            httpOnly: false
+            httpOnly: true
         });
 
         res.json({ success: true });
@@ -190,35 +204,58 @@ exports.register = async (req, res) => {
     try {
         let { email, password, firstName, lastName } = req.body;
 
+        // Validate names before converting to lowercase
+        if (!validators.isValidName(firstName)) {
+            return res.status(400).json({
+                success: false,
+                message: 'First name must be 3-32 letters only'
+            });
+        }
+
+        if (!validators.isValidName(lastName)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Last name must be 3-32 letters only'
+            });
+        }
+
         email = email.toLowerCase();
         firstName = firstName.toLowerCase();
         lastName = lastName.toLowerCase();
 
         const registrationData = req.cookies.registrationData;
 
-        if (registrationData) {
-            try {
-                const data = JSON.parse(registrationData);
-                const now = Date.now();
-                const cookieAge = (now - data.timestamp) / 1000;
+        // Check if registration cookie exists
+        if (!registrationData) {
+            return res.status(400).json({
+                success: false,
+                message: 'Registration timeout expired. Please start again.',
+                timeout: true
+            });
+        }
 
-                // If timeout expired, return error
-                if (cookieAge >= REGISTER_TIMEOUT) {
-                    res.clearCookie('registrationData');
-                    return res.status(400).json({
-                        success: false,
-                        message: 'Registration timeout expired. Please start again.',
-                        timeout: true
-                    });
-                }
-            } catch (e) {
+        // Validate cookie data and check timeout
+        try {
+            const data = JSON.parse(registrationData);
+            const now = Date.now();
+            const cookieAge = (now - data.timestamp) / 1000;
+
+            // If timeout expired, return error
+            if (cookieAge >= REGISTER_TIMEOUT) {
                 res.clearCookie('registrationData');
                 return res.status(400).json({
                     success: false,
-                    message: 'Invalid registration data. Please start again.',
+                    message: 'Registration timeout expired. Please start again.',
                     timeout: true
                 });
             }
+        } catch (e) {
+            res.clearCookie('registrationData');
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid registration data. Please start again.',
+                timeout: true
+            });
         }
 
         // Check if email already exists (double-check for concurrent registrations)
