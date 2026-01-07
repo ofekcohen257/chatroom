@@ -30,7 +30,29 @@ exports.login = async (req, res) => {
     try {
         let { email, password } = req.body;
 
-        email = email.toLowerCase();
+        // Sanitize input - trim and lowercase
+        email = validators.sanitizeString(email);
+        password = password ? password.trim() : '';
+
+        // Validate email
+        if (!validators.isValidEmail(email)) {
+            return res.status(401).render('login', {
+                pageTitle: 'My ChatRoom',
+                path: '/login',
+                error: 'Invalid email',
+                successMessage: null
+            });
+        }
+
+        // Validate password
+        if (!password) {
+            return res.status(401).render('login', {
+                pageTitle: 'My ChatRoom',
+                path: '/login',
+                error: 'Invalid password',
+                successMessage: null
+            });
+        }
 
         const user = await User.findOne({ where: { email } });
 
@@ -128,7 +150,8 @@ exports.validateEmail = async (req, res) => {
     let { email } = req.body;
 
     try {
-        email = email.toLowerCase();
+        // Sanitize input - trim and lowercase
+        email = validators.sanitizeString(email);
 
         const userExists = await User.emailExists(email);
 
@@ -192,7 +215,12 @@ exports.storeRegistrationData = (req, res) => {
             }
         }
 
-        // Only validate names if they're provided (when moving to stage 2)
+        // Sanitize inputs - trim whitespace
+        firstName = validators.sanitizeName(firstName);
+        lastName = validators.sanitizeName(lastName);
+        email = validators.sanitizeString(email);
+
+        // Validate first name if provided
         if (firstName && !validators.isValidName(firstName)) {
             return res.status(400).json({
                 success: false,
@@ -200,6 +228,7 @@ exports.storeRegistrationData = (req, res) => {
             });
         }
 
+        // Validate last name if provided
         if (lastName && !validators.isValidName(lastName)) {
             return res.status(400).json({
                 success: false,
@@ -207,9 +236,17 @@ exports.storeRegistrationData = (req, res) => {
             });
         }
 
+        // Validate email if provided
+        if (email && !validators.isValidEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Valid email is required'
+            });
+        }
+
+        // Convert to lowercase after validation (names were validated in original case)
         firstName = firstName.toLowerCase();
         lastName = lastName.toLowerCase();
-        email = email.toLowerCase();
 
         // Build cookie data - preserve original timestamp
         const cookieData = {
@@ -241,7 +278,13 @@ exports.register = async (req, res) => {
     try {
         let { email, password, firstName, lastName } = req.body;
 
-        // Validate names before converting to lowercase
+        // Sanitize inputs - trim whitespace
+        firstName = validators.sanitizeName(firstName);
+        lastName = validators.sanitizeName(lastName);
+        email = validators.sanitizeString(email);
+        password = password ? password.trim() : '';
+
+        // Validate first name
         if (!validators.isValidName(firstName)) {
             return res.status(400).json({
                 success: false,
@@ -249,6 +292,7 @@ exports.register = async (req, res) => {
             });
         }
 
+        // Validate last name
         if (!validators.isValidName(lastName)) {
             return res.status(400).json({
                 success: false,
@@ -256,7 +300,30 @@ exports.register = async (req, res) => {
             });
         }
 
-        email = email.toLowerCase();
+        // Validate email
+        if (!validators.isValidEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Valid email is required'
+            });
+        }
+
+        // Validate password
+        if (!password || password.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password is required'
+            });
+        }
+
+        if (password.length > 32) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must be at most 32 characters'
+            });
+        }
+
+        // Convert to lowercase after validation
         firstName = firstName.toLowerCase();
         lastName = lastName.toLowerCase();
 
