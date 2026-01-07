@@ -87,32 +87,29 @@ exports.login = async (req, res) => {
  * Display registration page
  */
 exports.showRegistrationPage = (req, res) => {
-    const registrationData = req.cookies.registrationData;
+    const registrationDataCookie = req.cookies.registrationData;
+    let registrationDataValid = null;
 
-    let firstName = '';
-    let lastName = '';
-    let email = '';
-    let showStage2 = false;
-
-    if (registrationData) {
+    if (registrationDataCookie) {
         try {
-            const data = JSON.parse(registrationData);
+            const data = JSON.parse(registrationDataCookie);
             const now = Date.now();
             const cookieAge = (now - data.timestamp) / 1000;
 
-            // If within REGISTER_TIMEOUT, use the data
-            if (cookieAge < REGISTER_TIMEOUT) {
-                firstName = data.firstName || '';
-                lastName = data.lastName || '';
-                email = data.email || '';
-                showStage2 = data.stage2 || false;
+            if (cookieAge < REGISTER_TIMEOUT && data.firstName && data.lastName && data.email) {
+                registrationDataValid = data;
             } else {
                 res.clearCookie('registrationData');
             }
-        } catch (e) {
+        } catch {
             res.clearCookie('registrationData');
         }
     }
+
+    const firstName = registrationDataValid?.firstName || '';
+    const lastName = registrationDataValid?.lastName || '';
+    const email = registrationDataValid?.email || '';
+    const showStage2 = registrationDataValid?.stage2 || false;
 
     res.render('register', {
         pageTitle: 'Registration',
@@ -156,17 +153,56 @@ exports.validateEmail = async (req, res) => {
  */
 exports.storeRegistrationData = (req, res) => {
     try {
-        let { firstName, lastName, email } = req.body;
+        let { firstName = '', lastName = '', email = '', stage2 } = req.body;
 
-        // Validate names before converting to lowercase
-        if (!validators.isValidName(firstName)) {
+        // Check if existing cookie has expired (when updating, e.g., going back)
+        const existingCookie = req.cookies.registrationData;
+        let originalTimestamp = Date.now(); // Default to now for new registrations
+
+        if (existingCookie) {
+            try {
+                const data = JSON.parse(existingCookie);
+                const now = Date.now();
+                const cookieAge = (now - data.timestamp) / 1000;
+
+                // If timeout expired, clear cookie and return error
+                if (cookieAge >= REGISTER_TIMEOUT) {
+                    res.clearCookie('registrationData');
+                    return res.status(400).json({
+                        success: false,
+                        message: 'Registration timeout expired. Please start again.',
+                        timeout: true
+                    });
+                }
+
+                // Preserve original timestamp when updating (e.g., going back)
+                originalTimestamp = data.timestamp;
+            } catch (e) {
+                // Invalid cookie format, clear it
+                res.clearCookie('registrationData');
+            }
+        } else {
+            // If stage2 is false (going back) but there's no cookie, it means timeout expired
+            if (stage2 === false) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Registration timeout expired. Please start again.',
+                    timeout: true
+                });
+            }
+        }
+
+        // Only validate names if they're provided (when moving to stage 2)
+        if (firstName && !validators.isValidName(firstName)) {
             return res.status(400).json({
+                success: false,
                 message: 'First name must be 3-32 letters only'
             });
         }
 
-        if (!validators.isValidName(lastName)) {
+        if (lastName && !validators.isValidName(lastName)) {
             return res.status(400).json({
+                success: false,
                 message: 'Last name must be 3-32 letters only'
             });
         }
@@ -175,25 +211,26 @@ exports.storeRegistrationData = (req, res) => {
         lastName = lastName.toLowerCase();
         email = email.toLowerCase();
 
+        // Build cookie data - preserve original timestamp
         const cookieData = {
             firstName,
             lastName,
             email,
-            stage2: true,
-            timestamp: Date.now()
+            stage2: stage2 !== undefined ? !!stage2 : true, // default to true for step 1 submission
+            timestamp: originalTimestamp // Keep original timestamp, don't reset!
         };
 
+        // Store/update cookie
         res.cookie('registrationData', JSON.stringify(cookieData), {
             maxAge: REGISTER_TIMEOUT * 1000,
             httpOnly: true
         });
 
-        res.json({ success: true });
+        return res.json({ success: true });
 
     } catch (err) {
-        res.status(500).json({
-            message: 'An error occurred storing registration data'
-        });
+        console.error('storeRegistrationData error', err);
+        res.status(500).json({ success: false, message: 'Failed to store registration data' });
     }
 };
 

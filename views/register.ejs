@@ -3,7 +3,7 @@
 <main class="container mt-5">
     <div class="card p-4 shadow-sm">
         <!-- Stage 1: First Name, Last Name & Email -->
-        <form id="stage1Form" style="display: block;">
+        <form id="stage1Form" style="<%= locals.showStage2 ? 'display: none;' : 'display: block;' %>">
             <h3 class="mb-4">Create Account - Step 1</h3>
             <div class="mb-3">
                 <label for="firstName" class="form-label">First Name</label>
