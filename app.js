@@ -30,6 +30,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Session configuration
 app.use(session({
+    // TODO: Move to environment variable in production
+    // Example: process.env.SESSION_SECRET
+    // Generate with: require('crypto').randomBytes(32).toString('hex')
     secret: 'your-secret-key-change-this-in-production',
     resave: false,
     saveUninitialized: false,

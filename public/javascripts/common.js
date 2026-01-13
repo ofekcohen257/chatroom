@@ -80,7 +80,27 @@ const redirectAfter = (url, delay = 1500) => {
     }, delay);
 };
 
+// Setup password toggle functionality
+const setupPasswordToggle = (passwordId, toggleBtnId, toggleIconId) => {
+    const toggleBtn = document.getElementById(toggleBtnId);
+    const passwordField = document.getElementById(passwordId);
+    const toggleIcon = document.getElementById(toggleIconId);
+
+    if (toggleBtn && passwordField && toggleIcon) {
+        toggleBtn.addEventListener('click', () => {
+            // Toggle the type attribute
+            const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordField.setAttribute('type', type);
+            
+            // Toggle the icon (eye open/closed)
+            toggleIcon.textContent = type === 'password' ? '👁️' : '🙈';
+        });
+    }
+};
+
 // Common initialization for all pages
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('Common utilities loaded');
+    // Setup password toggles if they exist on the page
+    setupPasswordToggle('password', 'togglePassword', 'togglePasswordIcon');
+    setupPasswordToggle('verifyPassword', 'toggleVerifyPassword', 'toggleVerifyPasswordIcon');
 });
