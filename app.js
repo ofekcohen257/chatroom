@@ -7,8 +7,9 @@ const logger = require('morgan');
 const session = require('express-session');
 
 // Load routes
-const indexRouter = require('./routes/login');
-const registerRouter = require('./routes/register');
+const loginRouter = require('./routes/auth/login');
+const registerRouter = require('./routes/auth/register');
+const authApiRouter = require('./routes/auth/api');
 const chatroomRouter = require('./routes/chatroom');
 
 // Load error controller
@@ -41,10 +42,13 @@ app.use(session({
 
 console.log('Using in-memory array storage with session management - ready to go!');
 
-// Routes
-app.use('/', indexRouter);
+// ===== WEB ROUTES (Views, Forms) =====
+app.use('/', loginRouter);
 app.use('/register', registerRouter);
 app.use('/chatroom', chatroomRouter);
+
+// ===== API ROUTES (REST - JSON Responses) =====
+app.use('/register', authApiRouter);
 
 // Catch 404 and forward to error handler
 app.use(errorController.get404);
