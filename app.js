@@ -1,10 +1,15 @@
 // app.js
+require('dotenv').config(); // This line reads the .env file and puts it into process.env
 const createError = require('http-errors');
 const express = require('express');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
 const session = require('express-session');
+
+const sequelize = require('./models/index');
+require('./models/user');    // Just importing them registers them with sequelize
+require('./models/message');
 
 // Load routes
 const loginRouter = require('./routes/auth/login');
@@ -17,6 +22,17 @@ const errorController = require('./controllers/errors');
 
 const app = express();
 
+(async () => {
+    try {
+        await sequelize.authenticate();
+        console.log('Connection has been established successfully.');
+        //await sequelize.sync({ force: true }); // Use force: true only in development to reset DB
+        await sequelize.sync();
+        console.log('All models were synchronized successfully.');
+    } catch (error) {
+        console.error('Unable to connect to the database:', error);
+    }
+})();
 // View engine setup
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
@@ -43,7 +59,7 @@ app.use(session({
     }
 }));
 
-console.log('Using in-memory array storage with session management - ready to go!');
+console.log('Server started with MariaDB persistence!');
 
 // ===== WEB ROUTES (Views, Forms) =====
 app.use('/', loginRouter);
