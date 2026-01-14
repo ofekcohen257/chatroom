@@ -23,7 +23,7 @@ const User = sequelize.define('User', {
     timestamps: true
 });
 
-// Add helper methods that controllers depend on
+
 User.emailExists = async function(email) {
     const user = await this.findOne({ where: { email } });
     return !!user;
