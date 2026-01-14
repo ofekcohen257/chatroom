@@ -1,0 +1,24 @@
+const { DataTypes } = require('sequelize');
+const sequelize = require('./index');
+const User = require('./user');
+
+const Message = sequelize.define('Message', {
+    id: {
+        type: DataTypes.INTEGER,
+        primaryKey: true,
+        autoIncrement: true
+    },
+    content: {
+        type: DataTypes.TEXT,
+        allowNull: false
+    }
+}, {
+    paranoid: true, // This enables soft deletes (deletedAt)
+    timestamps: true
+});
+
+// Relationships: 1 User has Many Messages
+User.hasMany(Message, { foreignKey: 'userId' });
+Message.belongsTo(User, { foreignKey: 'userId' });
+
+module.exports = Message;
