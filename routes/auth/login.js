@@ -1,9 +1,11 @@
-// routes/login.js
+// routes/auth/login.js
 const express = require('express');
 const router = express.Router();
 
-const authController = require('../controllers/auth');
-const { redirectIfAuth } = require('../middleware/auth');
+const authController = require('../../controllers/auth');
+const { redirectIfAuth } = require('../../middleware/auth');
+
+// ===== WEB ROUTES (Views, Form Submissions) =====
 
 // GET login page - redirect if already authenticated
 router.get('/', redirectIfAuth, authController.showLoginPage);

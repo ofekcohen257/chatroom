@@ -9,10 +9,30 @@ let formData = {
     password: ''
 };
 
+// Auto-hide server timeout error after 5 seconds (if not manually dismissed)
+const setupAutoHideTimeoutError = () => {
+    const timeoutError = document.getElementById('serverTimeoutError');
+    if (timeoutError) {
+        setTimeout(() => {
+            // Use Bootstrap's Alert API to properly close the alert
+            const bsAlert = bootstrap.Alert.getInstance(timeoutError) || new bootstrap.Alert(timeoutError);
+            bsAlert.close();
+        }, 5000); // 5 seconds
+    }
+};
+
 // Handle Stage 1 submission
 const handleStage1Submit = async (e) => {
     e.preventDefault();
     hideMessages();
+
+    // Get submit button for loading state
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.textContent;
+    
+    // Show loading state
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Validating...';
 
     const firstName = toLowerCase(document.getElementById('firstName').value);
     const lastName = toLowerCase(document.getElementById('lastName').value);
@@ -21,6 +41,8 @@ const handleStage1Submit = async (e) => {
     // Basic validation
     if (!firstName || !lastName || !email) {
         showError('All fields are required');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
         return;
     }
 
@@ -30,6 +52,8 @@ const handleStage1Submit = async (e) => {
 
         if (!result.ok) {
             showError(result.data.message || 'Email validation failed');
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
             return;
         }
 
@@ -38,6 +62,8 @@ const handleStage1Submit = async (e) => {
 
         if (!storeResult.ok) {
             showError('Failed to store registration data');
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
             return;
         }
 
@@ -51,6 +77,8 @@ const handleStage1Submit = async (e) => {
     } catch (error) {
         showError('An error occurred. Please try again.');
         console.error('Error:', error);
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
     }
 };
 
@@ -58,17 +86,10 @@ const handleStage1Submit = async (e) => {
 const handleBackButton = async () => {
     hideMessages();
 
-    // Update UI immediately
-    document.getElementById('stage2Form').style.display = 'none';
-    document.getElementById('stage1Form').style.display = 'block';
-
-    // Grab current Stage 1 input values
-    const firstName = document.getElementById('firstName')?.value || '';
-    const lastName  = document.getElementById('lastName')?.value || '';
-    const email     = document.getElementById('email')?.value || '';
-
-    // Update local formData too
-    formData = { firstName, lastName, email, password: '' };
+    // Use stored formData values (don't read from hidden form fields)
+    const firstName = formData.firstName || '';
+    const lastName  = formData.lastName || '';
+    const email     = formData.email || '';
 
     // Send update to server to mark stage2: false in the cookie
     try {
@@ -79,11 +100,28 @@ const handleBackButton = async () => {
             stage2: false
         });
 
-        if (!result.ok) {
-            console.warn('Could not update registration cookie on server:', result.data?.message);
+        // Check if timeout occurred
+        if (!result.ok && result.data?.timeout) {
+            showError(result.data.message);
+            redirectAfter('/register', 1000);
+            return;
         }
+
+        if (!result.ok) {
+            // Don't proceed if there was an error
+            return;
+        }
+
+        // Only update UI if server response was successful
+        document.getElementById('stage2Form').style.display = 'none';
+        document.getElementById('stage1Form').style.display = 'block';
+
+        // Update local formData too
+        formData = { firstName, lastName, email, password: '' };
+
     } catch (err) {
         console.error('Failed to update registration cookie:', err);
+        showError('An error occurred. Please try again.');
     }
 };
 
@@ -92,23 +130,37 @@ const handleStage2Submit = async (e) => {
     e.preventDefault();
     hideMessages();
 
+    // Get submit button for loading state
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.textContent;
+    
+    // Show loading state
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Registering...';
+
     const password = document.getElementById('password').value;
     const verifyPassword = document.getElementById('verifyPassword').value;
 
     // Validate passwords match
     if (password !== verifyPassword) {
         showError('Passwords do not match');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
         return;
     }
 
     // Validate password length
     if (password.length > 32) {
         showError('Password must be at most 32 characters');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
         return;
     }
 
     if (password.length === 0) {
         showError('Password is required');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
         return;
     }
 
@@ -125,17 +177,19 @@ const handleStage2Submit = async (e) => {
             // Check if timeout occurred or email already exists
             if (result.data.timeout) {
                 showError(result.data.message);
-                redirectAfter('/register', 2000);
+                redirectAfter('/register', 1000);
                 return;
             }
 
             if (result.data.emailExists) {
                 showError(result.data.message);
-                redirectAfter('/register', 2000);
+                redirectAfter('/register', 1000);
                 return;
             }
 
             showError(result.data.message || 'Registration failed');
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
             return;
         }
 
@@ -146,7 +200,42 @@ const handleStage2Submit = async (e) => {
     } catch (error) {
         showError('An error occurred. Please try again.');
         console.error('Error:', error);
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
     }
+};
+
+// Real-time password match validation
+const setupPasswordMatchValidation = () => {
+    const password = document.getElementById('password');
+    const verifyPassword = document.getElementById('verifyPassword');
+
+    if (!password || !verifyPassword) return;
+
+    // Show visual feedback when typing in verify password field
+    verifyPassword.addEventListener('input', () => {
+        if (password.value && verifyPassword.value) {
+            if (password.value === verifyPassword.value) {
+                verifyPassword.style.borderColor = '#28a745'; // Green
+                verifyPassword.style.boxShadow = '0 0 0 0.2rem rgba(40, 167, 69, 0.25)';
+            } else {
+                verifyPassword.style.borderColor = '#dc3545'; // Red
+                verifyPassword.style.boxShadow = '0 0 0 0.2rem rgba(220, 53, 69, 0.25)';
+            }
+        } else {
+            // Reset to default
+            verifyPassword.style.borderColor = '';
+            verifyPassword.style.boxShadow = '';
+        }
+    });
+
+    // Also check when password field changes
+    password.addEventListener('input', () => {
+        if (verifyPassword.value) {
+            // Trigger validation if verify password already has value
+            verifyPassword.dispatchEvent(new Event('input'));
+        }
+    });
 };
 
 // Initialize all event listeners when DOM is ready
@@ -168,6 +257,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (backBtn) {
         backBtn.addEventListener('click', handleBackButton);
     }
+
+    // Setup password match visual feedback
+    setupPasswordMatchValidation();
+
+    // Setup auto-hide for timeout error message
+    setupAutoHideTimeoutError();
 
     // Load form data from cookie if available (already pre-populated by server in EJS)
     // Check if we're on stage 2 and need to restore formData
