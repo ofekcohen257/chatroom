@@ -1,6 +1,6 @@
 // controllers/auth.js
 const User = require('../models/user');
-const validators = require('../utils/validators');
+const bcrypt = require('bcrypt');
 
 // REGISTER_TIMEOUT in seconds (30 seconds as per requirements)
 const REGISTER_TIMEOUT = 30;
@@ -28,28 +28,16 @@ exports.showLoginPage = (req, res) => {
  */
 exports.login = async (req, res) => {
     try {
-        let { email, password } = req.body;
+        const { email, password } = req.body;
 
-        // Sanitize input - trim and lowercase
-        email = validators.sanitizeString(email);
-        password = password ? password.trim() : '';
-
-        // Validate email
-        if (!validators.isValidEmail(email)) {
+        // Note: Model handles email sanitization (trim, lowercase) via beforeValidate hook
+        // We keep basic validation here for better UX (avoid database query for obvious errors)
+        
+        if (!email || !password) {
             return res.status(401).render('login', {
                 pageTitle: 'My ChatRoom',
                 path: '/login',
-                error: 'Invalid email',
-                successMessage: null
-            });
-        }
-
-        // Validate password
-        if (!password) {
-            return res.status(401).render('login', {
-                pageTitle: 'My ChatRoom',
-                path: '/login',
-                error: 'Invalid password',
+                error: 'Email and password are required',
                 successMessage: null
             });
         }
@@ -65,10 +53,9 @@ exports.login = async (req, res) => {
             });
         }
 
-        // TODO: Use bcrypt.compare() in production for secure password comparison
-        // Currently using plain text for development/testing only
-        // In production: const isValid = await bcrypt.compare(password, user.password);
-        if (user.password !== password) {
+        // Verify password using bcrypt
+        const isValidPassword = await bcrypt.compare(password, user.password);
+        if (!isValidPassword) {
             return res.status(401).render('login', {
                 pageTitle: 'My ChatRoom',
                 path: '/login',
@@ -155,12 +142,11 @@ exports.showRegistrationPage = (req, res) => {
  * Validate email endpoint (for AJAX)
  */
 exports.validateEmail = async (req, res) => {
-    let { email } = req.body;
+    const { email } = req.body;
 
     try {
-        // Sanitize input - trim and lowercase
-        email = validators.sanitizeString(email);
-
+        // Note: Model handles email sanitization (trim, lowercase) via beforeValidate hook
+        
         const userExists = await User.emailExists(email);
 
         if (userExists) {
@@ -184,7 +170,7 @@ exports.validateEmail = async (req, res) => {
  */
 exports.storeRegistrationData = (req, res) => {
     try {
-        let { firstName = '', lastName = '', email = '', stage2 } = req.body;
+        const { firstName = '', lastName = '', email = '', stage2 } = req.body;
 
         // Check if existing cookie has expired (when updating, e.g., going back)
         const existingCookie = req.cookies.registrationData;
@@ -224,38 +210,7 @@ exports.storeRegistrationData = (req, res) => {
             }
         }
 
-        // Sanitize inputs - trim whitespace
-        firstName = validators.sanitizeName(firstName);
-        lastName = validators.sanitizeName(lastName);
-        email = validators.sanitizeString(email);
-
-        // Validate first name if provided
-        if (firstName && !validators.isValidName(firstName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'First name must be 3-32 letters only'
-            });
-        }
-
-        // Validate last name if provided
-        if (lastName && !validators.isValidName(lastName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Last name must be 3-32 letters only'
-            });
-        }
-
-        // Validate email if provided
-        if (email && !validators.isValidEmail(email)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Valid email is required'
-            });
-        }
-
-        // Convert to lowercase after validation (names were validated in original case)
-        firstName = firstName.toLowerCase();
-        lastName = lastName.toLowerCase();
+        // Note: Model handles all validation and sanitization via beforeValidate hook
 
         // Build cookie data - preserve original timestamp
         const cookieData = {
@@ -291,56 +246,9 @@ exports.storeRegistrationData = (req, res) => {
  */
 exports.register = async (req, res) => {
     try {
-        let { email, password, firstName, lastName } = req.body;
+        const { email, password, firstName, lastName } = req.body;
 
-        // Sanitize inputs - trim whitespace
-        firstName = validators.sanitizeName(firstName);
-        lastName = validators.sanitizeName(lastName);
-        email = validators.sanitizeString(email);
-        password = password ? password.trim() : '';
-
-        // Validate first name
-        if (!validators.isValidName(firstName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'First name must be 3-32 letters only'
-            });
-        }
-
-        // Validate last name
-        if (!validators.isValidName(lastName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Last name must be 3-32 letters only'
-            });
-        }
-
-        // Validate email
-        if (!validators.isValidEmail(email)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Valid email is required'
-            });
-        }
-
-        // Validate password
-        if (!password || password.length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: 'Password is required'
-            });
-        }
-
-        if (password.length > 32) {
-            return res.status(400).json({
-                success: false,
-                message: 'Password must be at most 32 characters'
-            });
-        }
-
-        // Convert to lowercase after validation
-        firstName = firstName.toLowerCase();
-        lastName = lastName.toLowerCase();
+        // Note: Model handles all validation and sanitization via beforeValidate hook
 
         const registrationData = req.cookies.registrationData;
 
@@ -417,6 +325,23 @@ exports.register = async (req, res) => {
         });
 
     } catch (err) {
+        // Handle Sequelize validation errors
+        if (err.name === 'SequelizeValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: err.errors[0].message
+            });
+        }
+
+        // Handle Sequelize unique constraint errors
+        if (err.name === 'SequelizeUniqueConstraintError') {
+            return res.status(400).json({
+                success: false,
+                message: 'This email is already in use, please choose another one',
+                emailExists: true
+            });
+        }
+
         res.status(400).json({
             success: false,
             message: err.message || 'An error occurred during registration'
