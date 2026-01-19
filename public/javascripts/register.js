@@ -1,7 +1,18 @@
-// register.js - Registration page specific logic
-// Note: This file depends on common.js being loaded first
+/**
+ * @fileoverview Registration page specific logic.
+ * Handles two-stage registration flow, form validation, and cookie management.
+ * @module register
+ * @requires common
+ */
 
-// Store form data
+/**
+ * Stores form data during the registration process.
+ * @type {Object}
+ * @property {string} firstName - User's first name
+ * @property {string} lastName - User's last name
+ * @property {string} email - User's email address
+ * @property {string} password - User's password
+ */
 let formData = {
     firstName: '',
     lastName: '',
@@ -9,7 +20,11 @@ let formData = {
     password: ''
 };
 
-// Auto-hide server timeout error after 5 seconds (if not manually dismissed)
+/**
+ * Sets up auto-hide functionality for server timeout error message.
+ * Automatically dismisses the error alert after 5 seconds if not manually dismissed.
+ * @function setupAutoHideTimeoutError
+ */
 const setupAutoHideTimeoutError = () => {
     const timeoutError = document.getElementById('serverTimeoutError');
     if (timeoutError) {
@@ -21,7 +36,13 @@ const setupAutoHideTimeoutError = () => {
     }
 };
 
-// Handle Stage 1 submission
+/**
+ * Handles Stage 1 form submission (basic information).
+ * Validates email availability and stores data in cookie.
+ * @async
+ * @function handleStage1Submit
+ * @param {Event} e - The submit event
+ */
 const handleStage1Submit = async (e) => {
     e.preventDefault();
     hideMessages();
@@ -82,7 +103,12 @@ const handleStage1Submit = async (e) => {
     }
 };
 
-// Handle back button
+/**
+ * Handles back button click from Stage 2 to Stage 1.
+ * Updates server cookie to mark stage2 as false.
+ * @async
+ * @function handleBackButton
+ */
 const handleBackButton = async () => {
     hideMessages();
 
@@ -125,7 +151,13 @@ const handleBackButton = async () => {
     }
 };
 
-// Handle Stage 2 submission
+/**
+ * Handles Stage 2 form submission (password setup).
+ * Validates passwords match and submits final registration.
+ * @async
+ * @function handleStage2Submit
+ * @param {Event} e - The submit event
+ */
 const handleStage2Submit = async (e) => {
     e.preventDefault();
     hideMessages();
@@ -205,7 +237,11 @@ const handleStage2Submit = async (e) => {
     }
 };
 
-// Real-time password match validation
+/**
+ * Sets up real-time password match validation.
+ * Provides visual feedback (green/red border) when passwords match or don't match.
+ * @function setupPasswordMatchValidation
+ */
 const setupPasswordMatchValidation = () => {
     const password = document.getElementById('password');
     const verifyPassword = document.getElementById('verifyPassword');
@@ -238,7 +274,11 @@ const setupPasswordMatchValidation = () => {
     });
 };
 
-// Initialize all event listeners when DOM is ready
+/**
+ * Initializes all event listeners when DOM is ready.
+ * Sets up form handlers, password validation, and auto-hide functionality.
+ * @listens DOMContentLoaded
+ */
 document.addEventListener('DOMContentLoaded', () => {
     // Get DOM elements
     const stage1Form = document.getElementById('stage1Form');

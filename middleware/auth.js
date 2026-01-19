@@ -1,8 +1,21 @@
-// middleware/auth.js
-const Message = require('../models/message');//to connect to DB and check the author of message
 /**
- * Middleware to check if user is authenticated
- * Protects routes that require login
+ * @fileoverview Authentication and authorization middleware.
+ * @module middleware/auth
+ * @requires models/message
+ */
+
+const Message = require('../models/message');
+
+/**
+ * Middleware to check if user is authenticated.
+ * Protects routes that require login. Redirects to login page if not authenticated.
+ * @function isAuth
+ * @param {Object} req - Express request object
+ * @param {Object} req.session - Express session object
+ * @param {number} [req.session.userId] - User ID from session
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void}
  */
 exports.isAuth = (req, res, next) => {
     if (req.session && req.session.userId) {
@@ -12,8 +25,15 @@ exports.isAuth = (req, res, next) => {
 };
 
 /**
- * Middleware to redirect already authenticated users
- * Use on login/register pages
+ * Middleware to redirect already authenticated users.
+ * Use on login/register pages to prevent logged-in users from accessing them.
+ * @function redirectIfAuth
+ * @param {Object} req - Express request object
+ * @param {Object} req.session - Express session object
+ * @param {number} [req.session.userId] - User ID from session
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {void}
  */
 exports.redirectIfAuth = (req, res, next) => {
     if (req.session && req.session.userId) {
@@ -22,6 +42,20 @@ exports.redirectIfAuth = (req, res, next) => {
     next();
 };
 
+/**
+ * Middleware to verify that the current user is the author of a message.
+ * Used to protect edit/delete operations. Returns 403 if user is not the author.
+ * @async
+ * @function isMessageAuthor
+ * @param {Object} req - Express request object
+ * @param {Object} req.params - Route parameters
+ * @param {string} req.params.id - Message ID
+ * @param {Object} req.session - Express session object
+ * @param {number} req.session.userId - Current user's ID
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ * @returns {Promise<void>}
+ */
 exports.isMessageAuthor = async (req, res, next) => {
     try {
         const messageId = req.params.id;

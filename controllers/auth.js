@@ -1,12 +1,25 @@
-// controllers/auth.js
+/**
+ * @fileoverview Authentication controller handling login, registration, and email validation.
+ * @module controllers/auth
+ * @requires models/user
+ * @requires bcrypt
+ */
+
 const User = require('../models/user');
 const bcrypt = require('bcrypt');
 
-// REGISTER_TIMEOUT in seconds (30 seconds as per requirements)
+/**
+ * Registration timeout in seconds (30 seconds as per requirements).
+ * @constant {number}
+ */
 const REGISTER_TIMEOUT = 30;
 
 /**
- * Display login page
+ * Displays the login page.
+ * Clears registration success cookie if present.
+ * @function showLoginPage
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
  */
 exports.showLoginPage = (req, res) => {
     const successMessage = req.cookies.registrationSuccess || null;
@@ -24,7 +37,16 @@ exports.showLoginPage = (req, res) => {
 };
 
 /**
- * Handle login POST request
+ * Handles user login POST request.
+ * Validates credentials, verifies password with bcrypt, and creates session.
+ * @async
+ * @function login
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.email - User email address
+ * @param {string} req.body.password - User password
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>}
  */
 exports.login = async (req, res) => {
     try {
@@ -95,7 +117,13 @@ exports.login = async (req, res) => {
 };
 
 /**
- * Display registration page
+ * Displays the registration page.
+ * Restores form data from cookie if available and not expired.
+ * @function showRegistrationPage
+ * @param {Object} req - Express request object
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} [req.cookies.registrationData] - Registration data cookie
+ * @param {Object} res - Express response object
  */
 exports.showRegistrationPage = (req, res) => {
     const registrationDataCookie = req.cookies.registrationData;
@@ -139,7 +167,15 @@ exports.showRegistrationPage = (req, res) => {
 };
 
 /**
- * Validate email endpoint (for AJAX)
+ * Validates email availability via AJAX endpoint.
+ * Checks if email already exists in the database.
+ * @async
+ * @function validateEmail
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.email - Email address to validate
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>}
  */
 exports.validateEmail = async (req, res) => {
     const { email } = req.body;
@@ -166,7 +202,19 @@ exports.validateEmail = async (req, res) => {
 };
 
 /**
- * Store registration data in cookie (called from frontend after stage 1 validation)
+ * Stores registration data in a cookie after Stage 1 validation.
+ * Preserves original timestamp to enforce 30-second timeout from initial submission.
+ * @function storeRegistrationData
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.firstName - User's first name
+ * @param {string} req.body.lastName - User's last name
+ * @param {string} req.body.email - User's email address
+ * @param {boolean} [req.body.stage2] - Whether user is on stage 2
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} [req.cookies.registrationData] - Existing registration data cookie
+ * @param {Object} res - Express response object
+ * @returns {void}
  */
 exports.storeRegistrationData = (req, res) => {
     try {
@@ -242,7 +290,20 @@ exports.storeRegistrationData = (req, res) => {
 };
 
 /**
- * Handle registration POST request (REST API - returns JSON)
+ * Handles final registration POST request (REST API endpoint).
+ * Validates timeout, checks email uniqueness, creates user, and clears registration cookie.
+ * @async
+ * @function register
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.email - User email address
+ * @param {string} req.body.password - User password
+ * @param {string} req.body.firstName - User's first name
+ * @param {string} req.body.lastName - User's last name
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} [req.cookies.registrationData] - Registration data cookie
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>}
  */
 exports.register = async (req, res) => {
     try {

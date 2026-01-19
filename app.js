@@ -15,7 +15,8 @@ require('./models/message');
 const loginRouter = require('./routes/auth/login');
 const registerRouter = require('./routes/auth/register');
 const authApiRouter = require('./routes/auth/api');
-const chatroomRouter = require('./routes/chatroom');
+const chatroomRouter = require('./routes/chatroom/chatroom');
+const chatroomApiRouter = require('./routes/chatroom/api');
 
 // Load error controller
 const errorController = require('./controllers/errors');
@@ -68,6 +69,7 @@ app.use('/chatroom', chatroomRouter);
 
 // ===== API ROUTES (REST - JSON Responses) =====
 app.use('/register', authApiRouter);
+app.use('/chatroom/api/messages', chatroomApiRouter);
 
 // Catch 404 and forward to error handler
 app.use(errorController.get404);
