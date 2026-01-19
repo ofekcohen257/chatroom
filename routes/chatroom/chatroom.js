@@ -25,6 +25,7 @@ const { isAuth } = require('../../middleware/auth');
 router.get('/', isAuth, (req, res) => {
     res.render('chatroom', {
         pageTitle: 'Chatroom',
+        pageStyle: 'chatroom',
         path: '/chatroom',
         user: {
             id: req.session.userId,

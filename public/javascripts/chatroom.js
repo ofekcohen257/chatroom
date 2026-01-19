@@ -8,7 +8,7 @@
  * Polling interval in milliseconds (30 seconds).
  * @constant {number}
  */
-const POLL_INTERVAL = 30000; 
+const POLL_INTERVAL = 10000; 
 
 /**
  * Base API endpoint for message operations.
