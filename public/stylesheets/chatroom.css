@@ -33,6 +33,30 @@ html, body {
 .search-section {
     padding-bottom: 20px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.search-section.active {
+    background-color: rgba(33, 150, 243, 0.1);
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+/* Search Input Active State */
+#searchInput.searching {
+    border-color: #2196f3;
+    background-color: #e3f2fd;
+}
+
+/* Clear Search Button */
+#clearSearchBtn {
+    transition: all 0.3s ease;
+}
+
+/* Search Results Counter */
+#searchResults {
+    transition: all 0.3s ease;
 }
 
 /* Status Indicator */
