@@ -1,3 +1,4 @@
+'use strict';
 const { DataTypes } = require('sequelize');
 const sequelize = require('./index');
 const User = require('./user');

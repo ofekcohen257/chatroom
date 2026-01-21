@@ -1,3 +1,5 @@
+'use strict';
+
 // models/index.js
 const { Sequelize } = require('sequelize');
 

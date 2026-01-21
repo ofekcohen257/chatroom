@@ -4,6 +4,8 @@
  * @requires models/message
  */
 
+'use strict';
+
 const Message = require('../models/message');
 
 /**

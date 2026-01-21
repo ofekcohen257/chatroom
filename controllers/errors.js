@@ -4,6 +4,8 @@
  * @requires http-errors
  */
 
+'use strict';
+
 const createError = require('http-errors');
 
 /**

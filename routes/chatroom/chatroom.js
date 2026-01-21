@@ -5,6 +5,8 @@
  * @requires middleware/auth
  */
 
+'use strict';
+
 const express = require('express');
 const router = express.Router();
 const { isAuth } = require('../../middleware/auth');

@@ -1,3 +1,4 @@
+'use strict';
 /**
  * @fileoverview Frontend logic for the chatroom page.
  * Handles message fetching (polling), editing, search, and real-time updates.

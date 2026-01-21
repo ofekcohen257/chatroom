@@ -5,6 +5,8 @@
  * @requires common
  */
 
+'use strict';
+
 /**
  * Stores form data during the registration process.
  * @type {Object}
@@ -36,6 +38,80 @@ const setupAutoHideTimeoutError = () => {
     }
 };
 
+
+/**
+ * Validates email format in real-time.
+ * Checks for @word.word pattern.
+ * @function validateEmailFormat
+ * @param {string} email - Email address to validate
+ * @returns {boolean} True if valid, false otherwise
+ */
+const validateEmailFormat = (email) => {
+    // Regex: must have @ followed by domain with at least one dot
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    return emailRegex.test(email);
+};
+
+/**
+ * Shows visual feedback for email validation.
+ * @function showEmailValidationFeedback
+ * @param {HTMLElement} emailInput - Email input element
+ * @param {boolean} isValid - Whether email is valid
+ */
+const showEmailValidationFeedback = (emailInput, isValid) => {
+    if (!emailInput) return;
+
+    if (isValid) {
+        emailInput.style.borderColor = '#28a745'; // Green
+        emailInput.style.boxShadow = '0 0 0 0.2rem rgba(40, 167, 69, 0.25)';
+    } else {
+        emailInput.style.borderColor = '#dc3545'; // Red
+        emailInput.style.boxShadow = '0 0 0 0.2rem rgba(220, 53, 69, 0.25)';
+    }
+};
+
+/**
+ * Clears email validation feedback.
+ * @function clearEmailValidationFeedback
+ * @param {HTMLElement} emailInput - Email input element
+ */
+const clearEmailValidationFeedback = (emailInput) => {
+    if (!emailInput) return;
+    emailInput.style.borderColor = '';
+    emailInput.style.boxShadow = '';
+};
+
+/**
+ * Sets up real-time email validation.
+ * @function setupEmailValidation
+ */
+const setupEmailValidation = () => {
+    const emailInput = document.getElementById('email');
+
+    if (!emailInput) return;
+
+    emailInput.addEventListener('input', () => {
+        const email = emailInput.value.trim();
+
+        // Only validate if user has typed something
+        if (email.length === 0) {
+            clearEmailValidationFeedback(emailInput);
+            return;
+        }
+
+        // Check if email has basic format
+        const isValid = validateEmailFormat(email);
+        showEmailValidationFeedback(emailInput, isValid);
+    });
+
+    // Clear feedback on focus
+    emailInput.addEventListener('focus', () => {
+        if (emailInput.value.trim().length === 0) {
+            clearEmailValidationFeedback(emailInput);
+        }
+    });
+};
+
 /**
  * Handles Stage 1 form submission (basic information).
  * Validates email availability and stores data in cookie.
@@ -64,6 +140,18 @@ const handleStage1Submit = async (e) => {
         showError('All fields are required');
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
+        return;
+    }
+
+    // EMAIL FORMAT VALIDATION
+    if (!validateEmailFormat(email)) {
+        showError('Please enter a valid email address (e.g., user@example.com)');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+
+        // Show visual feedback
+        const emailInput = document.getElementById('email');
+        showEmailValidationFeedback(emailInput, false);
         return;
     }
 
@@ -300,6 +388,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Setup password match visual feedback
     setupPasswordMatchValidation();
+
+    //Setup email validation
+    setupEmailValidation();
 
     // Setup auto-hide for timeout error message
     setupAutoHideTimeoutError();

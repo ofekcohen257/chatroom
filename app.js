@@ -1,4 +1,5 @@
 // app.js
+'use strict';
 require('dotenv').config(); // This line reads the .env file and puts it into process.env
 const createError = require('http-errors');
 const express = require('express');

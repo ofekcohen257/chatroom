@@ -1,3 +1,5 @@
+'use strict';
+
 const { DataTypes } = require('sequelize');
 const sequelize = require('./index'); // Imports your MariaDB connection
 const bcrypt = require('bcrypt');

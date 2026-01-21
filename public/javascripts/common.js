@@ -4,6 +4,8 @@
  * @module common
  */
 
+'use strict';
+
 /**
  * Shows an error message and hides any success message.
  * @function showError
