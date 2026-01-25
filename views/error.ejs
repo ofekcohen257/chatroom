@@ -1,3 +1,109 @@
-<h1><%= message %></h1>
-<h2><%= error.status %></h2>
-<pre><%= error.stack %></pre>
+<%- include('includes/head.ejs') %>
+<body>
+<div class="container">
+    <div class="error-container">
+        <div class="error-content text-center">
+            <!-- Error Icon -->
+            <div class="error-icon mb-4">
+                <% if (error.status === 404) { %>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-warning">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                <% } else if (error.status >= 500) { %>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-danger">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                <% } else if (error.status === 403) { %>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-danger">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                <% } else { %>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                <% } %>
+            </div>
+
+            <!-- Error Status Code -->
+            <h1 class="error-status display-1 fw-bold mb-3">
+                <%= error.status || 500 %>
+            </h1>
+
+            <!-- Error Message -->
+            <h2 class="error-title h3 mb-4">
+                <% if (error.status === 404) { %>
+                    Page Not Found
+                <% } else if (error.status === 403) { %>
+                    Access Forbidden
+                <% } else if (error.status === 401) { %>
+                    Unauthorized
+                <% } else if (error.status >= 500) { %>
+                    Server Error
+                <% } else { %>
+                    Oops! Something Went Wrong
+                <% } %>
+            </h2>
+
+            <!-- Error Description -->
+            <p class="error-description text-muted mb-4">
+                <%= message || 'An unexpected error occurred. Please try again later.' %>
+            </p>
+
+            <!-- User-friendly suggestions -->
+            <div class="error-suggestions mb-4">
+                <% if (error.status === 404) { %>
+                    <p class="mb-2">The page you're looking for doesn't exist.</p>
+                    <p class="text-muted small">It might have been moved or deleted.</p>
+                <% } else if (error.status === 403) { %>
+                    <p class="mb-2">You don't have permission to access this resource.</p>
+                    <p class="text-muted small">Please log in or contact support if you believe this is an error.</p>
+                <% } else if (error.status === 401) { %>
+                    <p class="mb-2">Please log in to access this page.</p>
+                    <p class="text-muted small">Your session may have expired.</p>
+                <% } else if (error.status >= 500) { %>
+                    <p class="mb-2">We're experiencing technical difficulties.</p>
+                    <p class="text-muted small">Our team has been notified and is working on a fix.</p>
+                <% } %>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="error-actions d-flex justify-content-center gap-3 mb-4">
+                <a href="/" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                    Go Home
+                </a>
+                <button onclick="history.back()" class="btn btn-outline-secondary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    Go Back
+                </button>
+            </div>
+
+            <!-- Developer Information (only in development) -->
+            <% if (error.stack) { %>
+                <details class="error-details mt-5">
+                    <summary class="btn btn-sm btn-outline-danger mb-3">
+                        Show Technical Details
+                    </summary>
+                    <div class="error-stack bg-dark text-white p-4 rounded text-start">
+                        <h5 class="text-warning mb-3">Stack Trace:</h5>
+                        <pre class="mb-0 text-white"><%= error.stack %></pre>
+                    </div>
+                </details>
+            <% } %>
+        </div>
+    </div>
+</div>
+<%- include('includes/end.ejs') %>

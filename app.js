@@ -1,4 +1,5 @@
 // app.js
+'use strict';
 require('dotenv').config(); // This line reads the .env file and puts it into process.env
 const createError = require('http-errors');
 const express = require('express');
@@ -86,6 +87,7 @@ app.use('/chatroom', messageActionRouter);
 
 // ===== API ROUTES (REST - JSON Responses) =====
 app.use('/register', authApiRouter);
+app.use('/chatroom/api/messages', chatroomApiRouter);
 
 // Catch 404 and forward to error handler
 app.use(errorController.get404);

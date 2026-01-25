@@ -1,12 +1,27 @@
-// controllers/auth.js
-const User = require('../models/user');
-const validators = require('../utils/validators');
+/**
+ * @fileoverview Authentication controller handling login, registration, and email validation.
+ * @module controllers/auth
+ * @requires models/user
+ * @requires bcrypt
+ */
 
-// REGISTER_TIMEOUT in seconds (30 seconds as per requirements)
+'use strict';
+
+const User = require('../models/user');
+const bcrypt = require('bcrypt');
+
+/**
+ * Registration timeout in seconds (30 seconds as per requirements).
+ * @constant {number}
+ */
 const REGISTER_TIMEOUT = 30;
 
 /**
- * Display login page
+ * Displays the login page.
+ * Clears registration success cookie if present.
+ * @function showLoginPage
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
  */
 exports.showLoginPage = (req, res) => {
     const successMessage = req.cookies.registrationSuccess || null;
@@ -24,32 +39,29 @@ exports.showLoginPage = (req, res) => {
 };
 
 /**
- * Handle login POST request
+ * Handles user login POST request.
+ * Validates credentials, verifies password with bcrypt, and creates session.
+ * @async
+ * @function login
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.email - User email address
+ * @param {string} req.body.password - User password
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>}
  */
 exports.login = async (req, res) => {
     try {
-        let { email, password } = req.body;
+        const { email, password } = req.body;
 
-        // Sanitize input - trim and lowercase
-        email = validators.sanitizeString(email);
-        password = password ? password.trim() : '';
-
-        // Validate email
-        if (!validators.isValidEmail(email)) {
+        // Note: Model handles email sanitization (trim, lowercase) via beforeValidate hook
+        // We keep basic validation here for better UX (avoid database query for obvious errors)
+        
+        if (!email || !password) {
             return res.status(401).render('login', {
                 pageTitle: 'My ChatRoom',
                 path: '/login',
-                error: 'Invalid email',
-                successMessage: null
-            });
-        }
-
-        // Validate password
-        if (!password) {
-            return res.status(401).render('login', {
-                pageTitle: 'My ChatRoom',
-                path: '/login',
-                error: 'Invalid password',
+                error: 'Email and password are required',
                 successMessage: null
             });
         }
@@ -65,10 +77,9 @@ exports.login = async (req, res) => {
             });
         }
 
-        // TODO: Use bcrypt.compare() in production for secure password comparison
-        // Currently using plain text for development/testing only
-        // In production: const isValid = await bcrypt.compare(password, user.password);
-        if (user.password !== password) {
+        // Verify password using bcrypt
+        const isValidPassword = await bcrypt.compare(password, user.password);
+        if (!isValidPassword) {
             return res.status(401).render('login', {
                 pageTitle: 'My ChatRoom',
                 path: '/login',
@@ -108,7 +119,13 @@ exports.login = async (req, res) => {
 };
 
 /**
- * Display registration page
+ * Displays the registration page.
+ * Restores form data from cookie if available and not expired.
+ * @function showRegistrationPage
+ * @param {Object} req - Express request object
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} [req.cookies.registrationData] - Registration data cookie
+ * @param {Object} res - Express response object
  */
 exports.showRegistrationPage = (req, res) => {
     const registrationDataCookie = req.cookies.registrationData;
@@ -152,15 +169,22 @@ exports.showRegistrationPage = (req, res) => {
 };
 
 /**
- * Validate email endpoint (for AJAX)
+ * Validates email availability via AJAX endpoint.
+ * Checks if email already exists in the database.
+ * @async
+ * @function validateEmail
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.email - Email address to validate
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>}
  */
 exports.validateEmail = async (req, res) => {
-    let { email } = req.body;
+    const { email } = req.body;
 
     try {
-        // Sanitize input - trim and lowercase
-        email = validators.sanitizeString(email);
-
+        // Note: Model handles email sanitization (trim, lowercase) via beforeValidate hook
+        
         const userExists = await User.emailExists(email);
 
         if (userExists) {
@@ -180,11 +204,23 @@ exports.validateEmail = async (req, res) => {
 };
 
 /**
- * Store registration data in cookie (called from frontend after stage 1 validation)
+ * Stores registration data in a cookie after Stage 1 validation.
+ * Preserves original timestamp to enforce 30-second timeout from initial submission.
+ * @function storeRegistrationData
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.firstName - User's first name
+ * @param {string} req.body.lastName - User's last name
+ * @param {string} req.body.email - User's email address
+ * @param {boolean} [req.body.stage2] - Whether user is on stage 2
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} [req.cookies.registrationData] - Existing registration data cookie
+ * @param {Object} res - Express response object
+ * @returns {void}
  */
 exports.storeRegistrationData = (req, res) => {
     try {
-        let { firstName = '', lastName = '', email = '', stage2 } = req.body;
+        const { firstName = '', lastName = '', email = '', stage2 } = req.body;
 
         // Check if existing cookie has expired (when updating, e.g., going back)
         const existingCookie = req.cookies.registrationData;
@@ -224,38 +260,7 @@ exports.storeRegistrationData = (req, res) => {
             }
         }
 
-        // Sanitize inputs - trim whitespace
-        firstName = validators.sanitizeName(firstName);
-        lastName = validators.sanitizeName(lastName);
-        email = validators.sanitizeString(email);
-
-        // Validate first name if provided
-        if (firstName && !validators.isValidName(firstName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'First name must be 3-32 letters only'
-            });
-        }
-
-        // Validate last name if provided
-        if (lastName && !validators.isValidName(lastName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Last name must be 3-32 letters only'
-            });
-        }
-
-        // Validate email if provided
-        if (email && !validators.isValidEmail(email)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Valid email is required'
-            });
-        }
-
-        // Convert to lowercase after validation (names were validated in original case)
-        firstName = firstName.toLowerCase();
-        lastName = lastName.toLowerCase();
+        // Note: Model handles all validation and sanitization via beforeValidate hook
 
         // Build cookie data - preserve original timestamp
         const cookieData = {
@@ -287,60 +292,26 @@ exports.storeRegistrationData = (req, res) => {
 };
 
 /**
- * Handle registration POST request (REST API - returns JSON)
+ * Handles final registration POST request (REST API endpoint).
+ * Validates timeout, checks email uniqueness, creates user, and clears registration cookie.
+ * @async
+ * @function register
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.email - User email address
+ * @param {string} req.body.password - User password
+ * @param {string} req.body.firstName - User's first name
+ * @param {string} req.body.lastName - User's last name
+ * @param {Object} req.cookies - Request cookies
+ * @param {string} [req.cookies.registrationData] - Registration data cookie
+ * @param {Object} res - Express response object
+ * @returns {Promise<void>}
  */
 exports.register = async (req, res) => {
     try {
-        let { email, password, firstName, lastName } = req.body;
+        const { email, password, firstName, lastName } = req.body;
 
-        // Sanitize inputs - trim whitespace
-        firstName = validators.sanitizeName(firstName);
-        lastName = validators.sanitizeName(lastName);
-        email = validators.sanitizeString(email);
-        password = password ? password.trim() : '';
-
-        // Validate first name
-        if (!validators.isValidName(firstName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'First name must be 3-32 letters only'
-            });
-        }
-
-        // Validate last name
-        if (!validators.isValidName(lastName)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Last name must be 3-32 letters only'
-            });
-        }
-
-        // Validate email
-        if (!validators.isValidEmail(email)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Valid email is required'
-            });
-        }
-
-        // Validate password
-        if (!password || password.length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: 'Password is required'
-            });
-        }
-
-        if (password.length > 32) {
-            return res.status(400).json({
-                success: false,
-                message: 'Password must be at most 32 characters'
-            });
-        }
-
-        // Convert to lowercase after validation
-        firstName = firstName.toLowerCase();
-        lastName = lastName.toLowerCase();
+        // Note: Model handles all validation and sanitization via beforeValidate hook
 
         const registrationData = req.cookies.registrationData;
 
@@ -417,6 +388,23 @@ exports.register = async (req, res) => {
         });
 
     } catch (err) {
+        // Handle Sequelize validation errors
+        if (err.name === 'SequelizeValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: err.errors[0].message
+            });
+        }
+
+        // Handle Sequelize unique constraint errors
+        if (err.name === 'SequelizeUniqueConstraintError') {
+            return res.status(400).json({
+                success: false,
+                message: 'This email is already in use, please choose another one',
+                emailExists: true
+            });
+        }
+
         res.status(400).json({
             success: false,
             message: err.message || 'An error occurred during registration'
