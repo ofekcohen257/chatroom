@@ -135,7 +135,8 @@ function setupEventListeners() {
     }
 
     // Logout form submission - notify other tabs
-    const logoutForm = document.getElementById('logoutForm');
+    // Logout form submission - notify other tabs
+    const logoutForm = document.querySelector('form[action="/logout"]');
     if (logoutForm) {
         logoutForm.addEventListener('submit', (e) => {
             // Set flag in localStorage before submitting to notify other tabs
@@ -158,12 +159,34 @@ function setupCrossTabLogout() {
         }
     });
 
-    // Also check on page focus in case storage event didn't fire
-    window.addEventListener('focus', () => {
-        if (localStorage.getItem('chatroom_logout')) {
-            handleSessionExpired();
+    // Check on page visibility change (when tab regains focus)
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            // Tab became visible - check if logout happened in another tab
+            const logoutFlag = localStorage.getItem('chatroom_logout');
+            if (logoutFlag) {
+                // Check if logout happened recently (within last 5 seconds)
+                const logoutTime = parseInt(logoutFlag, 10);
+                const now = Date.now();
+                if (now - logoutTime < 5000) {
+                    handleSessionExpired();
+                }
+            }
         }
     });
+
+    // Periodic check for logout flag (backup mechanism)
+    setInterval(() => {
+        const logoutFlag = localStorage.getItem('chatroom_logout');
+        if (logoutFlag) {
+            const logoutTime = parseInt(logoutFlag, 10);
+            const now = Date.now();
+            // If logout happened in last 2 seconds, redirect
+            if (now - logoutTime < 2000) {
+                handleSessionExpired();
+            }
+        }
+    }, 1000); // Check every second
 }
 
 /**
@@ -696,6 +719,9 @@ function showError(message) {
 function handleSessionExpired() {
     updateStatus('Session expired', false);
     showError('Your session has expired. Redirecting to login...');
+
+    // Stop polling to prevent additional requests
+    stopPolling();
 
     setTimeout(() => {
         window.location.href = '/';
