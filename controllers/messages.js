@@ -54,13 +54,18 @@ exports.getMessages = async (req, res) =>
 {
     try
     {
-        const { q } = req.query;
+        const { q, lastUpdate } = req.query;
         let whereClause = {};
 
         if (q) {
             // If there is a search term, add the "LIKE" filter to our object
             whereClause.content = {[Op.like]: `%${q}%`};
+        } else if (lastUpdate) {
+            whereClause.updatedAt = {
+                [Op.gt]: new Date(lastUpdate)
+            };
         }
+
         const messages = await Message.findAll({
             where: whereClause,
             include: [{
@@ -69,7 +74,22 @@ exports.getMessages = async (req, res) =>
             }],
             order:[['createdAt', 'DESC']]
         });
-        res.json(messages);
+
+        const timestamp = new Date().toISOString();
+
+
+        if (lastUpdate && messages.length === 0) {
+            return res.json({
+                hasUpdates: false,
+                timestamp
+            });
+        }
+
+        res.json({
+            messages,
+            timestamp,
+            hasUpdates: true
+        });
     }
     catch (error)
     {
