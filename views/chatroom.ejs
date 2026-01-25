@@ -1,29 +1,140 @@
 <%- include('includes/head.ejs') %>
 <body>
-<main class="container mt-5">
-    <div class="card p-4 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>Welcome to the Chatroom</h2>
-            <form action="/logout" method="POST">
-                <button type="submit" class="btn btn-outline-danger btn-sm">Logout</button>
+<div class="container-fluid h-100" data-user-id="<%= user.id || '' %>" data-user-email="<%= user.email %>" data-user-first-name="<%= user.firstName %>" data-user-last-name="<%= user.lastName %>">
+    <div class="row h-100">
+        <!-- Sidebar -->
+        <div class="col-md-3 bg-dark text-white p-4">
+            <h3 class="mb-4">ChatRoom</h3>
+
+            <!-- User Info -->
+            <div class="user-info mb-4">
+                <h5>Welcome <%= user.firstName %>!</h5>
+                <p class="text-muted small mb-0"><%= user.email %></p>
+            </div>
+
+            <!-- Search Form -->
+            <div class="search-section mb-4">
+                <h6 class="mb-3">Search Messages</h6>
+                <div class="input-group mb-2">
+                    <input type="text"
+                           id="searchInput"
+                           class="form-control"
+                           placeholder="Search..."
+                           autocomplete="off">
+                    <button class="btn btn-primary" type="button" id="searchBtn">
+                        🔍
+                    </button>
+                </div>
+                <!-- Clear Search Button -->
+                <button class="btn btn-secondary btn-sm w-100 mt-2"
+                        type="button"
+                        id="clearSearchBtn"
+                        style="display: none;">
+                    Clear Search
+                </button>
+                <!-- Search Result Count -->
+                <div id="searchResults" class="mt-2 text-muted small" style="display: none;">
+                    Found <span id="searchCount">0</span> message(s)
+                </div>
+            </div>
+
+            <!-- Logout Button -->
+            <form action="/logout" method="POST" class="mt-auto">
+                <button type="submit" class="btn btn-danger w-100">
+                    Logout
+                </button>
             </form>
+
+            <!-- Status Indicator -->
+            <div class="mt-4">
+                <small class="text-muted">
+                    <span id="statusIndicator" class="status-dot"></span>
+                    <span id="statusText">Connected</span>
+                </small>
+            </div>
         </div>
 
-        <div class="alert alert-info">
-            <strong>Hello, <%= user.firstName %> <%= user.lastName %>!</strong><br>
-            Logged in as: <%= user.email %>
-        </div>
+        <!-- Main Chat Area -->
+        <div class="col-md-9 d-flex flex-column">
+            <!-- Messages Container -->
+            <div class="messages-container flex-grow-1 p-4" id="messagesContainer">
+                <div id="messagesList">
+                    <!-- Messages will be loaded here -->
+                    <div class="text-center text-muted">
+                        <p>Loading messages...</p>
+                    </div>
+                </div>
+            </div>
 
-        <div class="chat-container border rounded p-3 mb-3" style="height: 400px; overflow-y: auto; background-color: #f8f9fa;">
-            <p class="text-muted text-center mt-5">Chat functionality coming soon...</p>
+            <!-- Message Input Area -->
+            <div class="message-input-area p-3 border-top">
+                <form action="/chatroom/message" method="POST">
+                    <div class="input-group">
+                        <input type="text"
+                               name="content"
+                               id="messageInput"
+                               class="form-control"
+                               placeholder="Type your message..."
+                               required
+                               maxlength="1000">
+                        <button class="btn btn-primary" type="submit">
+                            Send
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
+    </div>
+</div>
 
-        <div>
-            <form class="d-flex gap-2">
-                <input type="text" class="form-control" placeholder="Type your message..." disabled>
-                <button type="submit" class="btn btn-primary" disabled>Send</button>
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Message</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <textarea class="form-control"
+                          id="editMessageContent"
+                          rows="3"
+                          maxlength="1000"></textarea>
+                <input type="hidden" id="editMessageId">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveEditBtn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/chatroom/message/delete" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Delete</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Are you sure? Deleting a message cannot be undone.</strong></p>
+                    <div class="alert alert-warning">
+                        <strong>Message:</strong>
+                        <p id="deleteMessageContent" class="mb-0"></p>
+                    </div>
+                    <input type="hidden" name="messageId" id="deleteMessageId">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete Message</button>
+                </div>
             </form>
         </div>
     </div>
-</main>
+</div>
+
+<script src="/javascripts/chatroom.js"></script>
 <%- include('includes/end.ejs') %>

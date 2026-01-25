@@ -1,7 +1,20 @@
-// register.js - Registration page specific logic
-// Note: This file depends on common.js being loaded first
+/**
+ * @fileoverview Registration page specific logic.
+ * Handles two-stage registration flow, form validation, and cookie management.
+ * @module register
+ * @requires common
+ */
 
-// Store form data
+'use strict';
+
+/**
+ * Stores form data during the registration process.
+ * @type {Object}
+ * @property {string} firstName - User's first name
+ * @property {string} lastName - User's last name
+ * @property {string} email - User's email address
+ * @property {string} password - User's password
+ */
 let formData = {
     firstName: '',
     lastName: '',
@@ -9,7 +22,11 @@ let formData = {
     password: ''
 };
 
-// Auto-hide server timeout error after 5 seconds (if not manually dismissed)
+/**
+ * Sets up auto-hide functionality for server timeout error message.
+ * Automatically dismisses the error alert after 5 seconds if not manually dismissed.
+ * @function setupAutoHideTimeoutError
+ */
 const setupAutoHideTimeoutError = () => {
     const timeoutError = document.getElementById('serverTimeoutError');
     if (timeoutError) {
@@ -21,7 +38,87 @@ const setupAutoHideTimeoutError = () => {
     }
 };
 
-// Handle Stage 1 submission
+
+/**
+ * Validates email format in real-time.
+ * Checks for @word.word pattern.
+ * @function validateEmailFormat
+ * @param {string} email - Email address to validate
+ * @returns {boolean} True if valid, false otherwise
+ */
+const validateEmailFormat = (email) => {
+    // Regex: must have @ followed by domain with at least one dot
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    return emailRegex.test(email);
+};
+
+/**
+ * Shows visual feedback for email validation.
+ * @function showEmailValidationFeedback
+ * @param {HTMLElement} emailInput - Email input element
+ * @param {boolean} isValid - Whether email is valid
+ */
+const showEmailValidationFeedback = (emailInput, isValid) => {
+    if (!emailInput) return;
+
+    if (isValid) {
+        emailInput.style.borderColor = '#28a745'; // Green
+        emailInput.style.boxShadow = '0 0 0 0.2rem rgba(40, 167, 69, 0.25)';
+    } else {
+        emailInput.style.borderColor = '#dc3545'; // Red
+        emailInput.style.boxShadow = '0 0 0 0.2rem rgba(220, 53, 69, 0.25)';
+    }
+};
+
+/**
+ * Clears email validation feedback.
+ * @function clearEmailValidationFeedback
+ * @param {HTMLElement} emailInput - Email input element
+ */
+const clearEmailValidationFeedback = (emailInput) => {
+    if (!emailInput) return;
+    emailInput.style.borderColor = '';
+    emailInput.style.boxShadow = '';
+};
+
+/**
+ * Sets up real-time email validation.
+ * @function setupEmailValidation
+ */
+const setupEmailValidation = () => {
+    const emailInput = document.getElementById('email');
+
+    if (!emailInput) return;
+
+    emailInput.addEventListener('input', () => {
+        const email = emailInput.value.trim();
+
+        // Only validate if user has typed something
+        if (email.length === 0) {
+            clearEmailValidationFeedback(emailInput);
+            return;
+        }
+
+        // Check if email has basic format
+        const isValid = validateEmailFormat(email);
+        showEmailValidationFeedback(emailInput, isValid);
+    });
+
+    // Clear feedback on focus
+    emailInput.addEventListener('focus', () => {
+        if (emailInput.value.trim().length === 0) {
+            clearEmailValidationFeedback(emailInput);
+        }
+    });
+};
+
+/**
+ * Handles Stage 1 form submission (basic information).
+ * Validates email availability and stores data in cookie.
+ * @async
+ * @function handleStage1Submit
+ * @param {Event} e - The submit event
+ */
 const handleStage1Submit = async (e) => {
     e.preventDefault();
     hideMessages();
@@ -43,6 +140,18 @@ const handleStage1Submit = async (e) => {
         showError('All fields are required');
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;
+        return;
+    }
+
+    // EMAIL FORMAT VALIDATION
+    if (!validateEmailFormat(email)) {
+        showError('Please enter a valid email address (e.g., user@example.com)');
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+
+        // Show visual feedback
+        const emailInput = document.getElementById('email');
+        showEmailValidationFeedback(emailInput, false);
         return;
     }
 
@@ -82,7 +191,12 @@ const handleStage1Submit = async (e) => {
     }
 };
 
-// Handle back button
+/**
+ * Handles back button click from Stage 2 to Stage 1.
+ * Updates server cookie to mark stage2 as false.
+ * @async
+ * @function handleBackButton
+ */
 const handleBackButton = async () => {
     hideMessages();
 
@@ -125,7 +239,13 @@ const handleBackButton = async () => {
     }
 };
 
-// Handle Stage 2 submission
+/**
+ * Handles Stage 2 form submission (password setup).
+ * Validates passwords match and submits final registration.
+ * @async
+ * @function handleStage2Submit
+ * @param {Event} e - The submit event
+ */
 const handleStage2Submit = async (e) => {
     e.preventDefault();
     hideMessages();
@@ -205,7 +325,11 @@ const handleStage2Submit = async (e) => {
     }
 };
 
-// Real-time password match validation
+/**
+ * Sets up real-time password match validation.
+ * Provides visual feedback (green/red border) when passwords match or don't match.
+ * @function setupPasswordMatchValidation
+ */
 const setupPasswordMatchValidation = () => {
     const password = document.getElementById('password');
     const verifyPassword = document.getElementById('verifyPassword');
@@ -238,7 +362,11 @@ const setupPasswordMatchValidation = () => {
     });
 };
 
-// Initialize all event listeners when DOM is ready
+/**
+ * Initializes all event listeners when DOM is ready.
+ * Sets up form handlers, password validation, and auto-hide functionality.
+ * @listens DOMContentLoaded
+ */
 document.addEventListener('DOMContentLoaded', () => {
     // Get DOM elements
     const stage1Form = document.getElementById('stage1Form');
@@ -260,6 +388,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Setup password match visual feedback
     setupPasswordMatchValidation();
+
+    //Setup email validation
+    setupEmailValidation();
 
     // Setup auto-hide for timeout error message
     setupAutoHideTimeoutError();

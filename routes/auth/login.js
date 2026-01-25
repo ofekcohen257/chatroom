@@ -1,3 +1,5 @@
+'use strict';
+
 // routes/auth/login.js
 const express = require('express');
 const router = express.Router();

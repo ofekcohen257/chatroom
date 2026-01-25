@@ -1,4 +1,5 @@
 // app.js
+'use strict';
 require('dotenv').config(); // This line reads the .env file and puts it into process.env
 const createError = require('http-errors');
 const express = require('express');
@@ -16,7 +17,7 @@ require('./models/message');
 const loginRouter = require('./routes/auth/login');
 const registerRouter = require('./routes/auth/register');
 const authApiRouter = require('./routes/auth/api');
-const chatroomRouter = require('./routes/chatroom');
+const chatroomRouter = require('./routes/chatroom/chatroom');
 const messageActionRouter = require('./routes/messages/index');
 
 // Load error controller
