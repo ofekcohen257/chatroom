@@ -30,8 +30,13 @@
         </div>
         <div class="mb-3">
             <label for="password" class="form-label">Password</label>
-            <input type="password" class="form-control" name="password" id="password"
-                   maxlength="32" required>
+            <div class="input-group">
+                <input type="password" class="form-control" name="password" id="password"
+                       maxlength="32" required>
+                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                    <span id="togglePasswordIcon">👁️</span>
+                </button>
+            </div>
         </div>
         <button class="btn btn-primary" type="submit">Login</button>
         <div class="mt-3 text-center">
@@ -40,4 +45,6 @@
         </div>
     </form>
 </main>
+
+<script src="/javascripts/common.js"></script>
 <%- include('includes/end.ejs') %>

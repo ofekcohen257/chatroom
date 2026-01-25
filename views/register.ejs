@@ -5,6 +5,14 @@
         <!-- Stage 1: First Name, Last Name & Email -->
         <form id="stage1Form" style="<%= locals.showStage2 ? 'display: none;' : 'display: block;' %>">
             <h3 class="mb-4">Create Account - Step 1</h3>
+            
+            <!-- Show timeout error if cookie expired on page load (Stage 1 only) -->
+            <% if (locals.error) { %>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert" id="serverTimeoutError">
+                    <%= error %>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            <% } %>
             <div class="mb-3">
                 <label for="firstName" class="form-label">First Name</label>
                 <input type="text" class="form-control" id="firstName"
@@ -41,11 +49,21 @@
             <h3 class="mb-4">Create Account - Step 2</h3>
             <div class="mb-3">
                 <label for="password" class="form-label">Password</label>
-                <input type="password" class="form-control" id="password" maxlength="32" required>
+                <div class="input-group">
+                    <input type="password" class="form-control" id="password" maxlength="32" required>
+                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                        <span id="togglePasswordIcon">👁️</span>
+                    </button>
+                </div>
             </div>
             <div class="mb-3">
                 <label for="verifyPassword" class="form-label">Verify Password</label>
-                <input type="password" class="form-control" id="verifyPassword" maxlength="32" required>
+                <div class="input-group">
+                    <input type="password" class="form-control" id="verifyPassword" maxlength="32" required>
+                    <button class="btn btn-outline-secondary" type="button" id="toggleVerifyPassword">
+                        <span id="toggleVerifyPasswordIcon">👁️</span>
+                    </button>
+                </div>
             </div>
             <div class="d-flex gap-2">
                 <button class="btn btn-secondary" type="button" id="backBtn">Back</button>

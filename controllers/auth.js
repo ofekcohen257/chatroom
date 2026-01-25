@@ -65,7 +65,9 @@ exports.login = async (req, res) => {
             });
         }
 
-        // TODO: Use bcrypt.compare() in production
+        // TODO: Use bcrypt.compare() in production for secure password comparison
+        // Currently using plain text for development/testing only
+        // In production: const isValid = await bcrypt.compare(password, user.password);
         if (user.password !== password) {
             return res.status(401).render('login', {
                 pageTitle: 'My ChatRoom',
@@ -111,6 +113,7 @@ exports.login = async (req, res) => {
 exports.showRegistrationPage = (req, res) => {
     const registrationDataCookie = req.cookies.registrationData;
     let registrationDataValid = null;
+    let timeoutError = null; // Track if timeout occurred during reload
 
     if (registrationDataCookie) {
         try {
@@ -121,6 +124,10 @@ exports.showRegistrationPage = (req, res) => {
             if (cookieAge < REGISTER_TIMEOUT && data.firstName && data.lastName && data.email) {
                 registrationDataValid = data;
             } else {
+                // Cookie expired - show timeout message to user
+                if (cookieAge >= REGISTER_TIMEOUT && data.firstName && data.lastName && data.email) {
+                    timeoutError = 'Registration timeout expired. Please start again.';
+                }
                 res.clearCookie('registrationData');
             }
         } catch {
@@ -139,7 +146,8 @@ exports.showRegistrationPage = (req, res) => {
         firstName: firstName,
         lastName: lastName,
         email: email,
-        showStage2: showStage2
+        showStage2: showStage2,
+        error: timeoutError // Pass error to view
     });
 };
 
@@ -188,24 +196,25 @@ exports.storeRegistrationData = (req, res) => {
                 const now = Date.now();
                 const cookieAge = (now - data.timestamp) / 1000;
 
-                // If timeout expired, clear cookie and return error
+                // If timeout expired, DON'T preserve timestamp - start fresh!
                 if (cookieAge >= REGISTER_TIMEOUT) {
                     res.clearCookie('registrationData');
-                    return res.status(400).json({
-                        success: false,
-                        message: 'Registration timeout expired. Please start again.',
-                        timeout: true
-                    });
+                    // Don't return error - just clear cookie and use fresh timestamp
+                    // originalTimestamp stays as Date.now() (initialized above)
+                } else {
+                    // IMPORTANT: Preserve original timestamp ONLY if not expired (e.g., going back from step 2 to step 1)
+                    // This ensures the 30-second timeout starts from the INITIAL step 1 submission,
+                    // not from when the user clicks "Back" button or makes any updates
+                    // Without this, users could extend the timeout indefinitely by going back and forth
+                    originalTimestamp = data.timestamp;
                 }
-
-                // Preserve original timestamp when updating (e.g., going back)
-                originalTimestamp = data.timestamp;
-            } catch (e) {
+            } catch {
                 // Invalid cookie format, clear it
                 res.clearCookie('registrationData');
             }
         } else {
-            // If stage2 is false (going back) but there's no cookie, it means timeout expired
+            // Edge case: If user is trying to go back (stage2 = false) but there's no cookie,
+            // it means the timeout already expired and the cookie was deleted
             if (stage2 === false) {
                 return res.status(400).json({
                     success: false,
@@ -258,8 +267,14 @@ exports.storeRegistrationData = (req, res) => {
         };
 
         // Store/update cookie
+        // Note: Cookie maxAge is extended beyond the 30-second registration timeout.
+        // This allows the server to detect expired registrations and display appropriate
+        // error messages when users reload the page. The actual registration timeout
+        // remains 30 seconds (server-enforced via cookieAge check). The requirement
+        // specifies that user information is valid for 30 seconds, which is correctly
+        // enforced - the extended cookie lifetime is purely for UX error detection.
         res.cookie('registrationData', JSON.stringify(cookieData), {
-            maxAge: REGISTER_TIMEOUT * 1000,
+            maxAge: (REGISTER_TIMEOUT + 60) * 1000, // 90 seconds total (30 sec timeout + 60 sec detection window)
             httpOnly: true
         });
 
@@ -362,7 +377,11 @@ exports.register = async (req, res) => {
             });
         }
 
-        // Check if email already exists (double-check for concurrent registrations)
+        // IMPORTANT: Check if email already exists (double-check for concurrent registrations)
+        // This second check is crucial because multiple users might register simultaneously.
+        // Scenario: User A starts registration with email@test.com, passes first check,
+        // then User B registers with same email and completes first. When User A submits
+        // their password, we need to catch this conflict here before creating duplicate entry.
         const userExists = await User.emailExists(email);
         if (userExists) {
             res.clearCookie('registrationData');
