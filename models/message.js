@@ -27,7 +27,6 @@ const Message = sequelize.define('Message', {
 });
 
 // Relationships: 1 User has Many Messages
-// This part is perfect!
 User.hasMany(Message, { foreignKey: 'userId' });
 Message.belongsTo(User, { foreignKey: 'userId' });
 
