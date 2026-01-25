@@ -24,20 +24,31 @@ exports.createMessage = async (req, res) =>
     }
 };
 
-exports.deleteMessage = async (req, res) =>
-{
-    try
-    {
-     const id = req.body.id;//using body to get id from form submission
-    await Message.destroy({where : {id: id}});
-    res.redirect('/chatroom');
-    }
-    catch (error) {
-        console.error('Error deleting message:', error);
-        req.flash('error', 'Failed to delete message. Please try again.');
+exports.deleteMessage = async (req, res) => {
+    try {
+        // Try to find the ID in all possible places Noam might have put it
+        const id = req.body.messageId || req.body.id || req.params.id;
+
+        if (!id) {
+            req.flash('error', 'No message ID provided');
+            return res.redirect('/chatroom');
+        }
+
+        const deleted = await Message.destroy({ where: { id: id } });
+
+        if (deleted) {
+            req.flash('success', 'Message deleted successfully');
+        } else {
+            req.flash('error', 'Message not found');
+        }
+
+        res.redirect('/chatroom');
+    } catch (err) {
+        console.error("Delete Error:", err);
+        req.flash('error', 'Could not delete message');
         res.redirect('/chatroom');
     }
-}
+};
 
 exports.getMessages = async (req, res) =>
 {
