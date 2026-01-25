@@ -10,7 +10,7 @@
  * Polling interval in milliseconds (10 seconds).
  * @constant {number}
  */
-const POLL_INTERVAL = 10000;
+const POLLING = 10000;
 
 /**
  * Base API endpoint for message operations.
@@ -89,6 +89,9 @@ function initializeChatroom() {
 
     // Update status indicator
     updateStatus('Connected', true);
+
+    // Setup cross-tab logout detection
+    setupCrossTabLogout();
 }
 
 /**
@@ -130,6 +133,37 @@ function setupEventListeners() {
             }
         });
     }
+
+    // Logout form submission - notify other tabs
+    const logoutForm = document.getElementById('logoutForm');
+    if (logoutForm) {
+        logoutForm.addEventListener('submit', (e) => {
+            // Set flag in localStorage before submitting to notify other tabs
+            localStorage.setItem('chatroom_logout', Date.now().toString());
+        });
+    }
+}
+
+/**
+ * Sets up cross-tab logout detection using localStorage.
+ * When a user logs out in one tab, all other tabs will be notified.
+ * @function setupCrossTabLogout
+ */
+function setupCrossTabLogout() {
+    // Listen for storage changes (logout from other tabs)
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'chatroom_logout' && e.newValue) {
+            // User logged out in another tab
+            handleSessionExpired();
+        }
+    });
+
+    // Also check on page focus in case storage event didn't fire
+    window.addEventListener('focus', () => {
+        if (localStorage.getItem('chatroom_logout')) {
+            handleSessionExpired();
+        }
+    });
 }
 
 /**
@@ -163,7 +197,8 @@ async function fetchMessages() {
 
         const response = await fetch(url, {
             method: 'GET',
-            credentials: 'include' // Include session cookie
+            credentials: 'include',// Include session cookie
+            signal: AbortSignal.timeout(10000) // 10 second timeout
         });
 
         if (response.status === 401 || response.status === 403) {
@@ -190,9 +225,17 @@ async function fetchMessages() {
         updateStatus('Connected', true);
 
     } catch (error) {
+        if (error.name === 'TimeoutError') {
+            updateStatus('Connection timeout', false);
+            showError('Server is not responding. Retrying...');
+        } else if (!navigator.onLine) {
+            updateStatus('Offline', false);
+            showError('No internet connection');
+        } else {
         console.error('Error fetching messages:', error);
         updateStatus('Connection error', false);
         showError('Failed to load messages. Please refresh the page.');
+        }
     } finally {
         isLoading = false;
     }
@@ -673,7 +716,7 @@ function startPolling() {
         if (!isLoading && !searchQuery) {
             fetchMessages();
         }
-    }, POLL_INTERVAL);
+    }, POLLING);
 }
 
 /**

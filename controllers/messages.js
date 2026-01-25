@@ -51,11 +51,12 @@ exports.getMessages = async (req, res) =>
             whereClause.content = {[Op.like]: `%${q}%`};
         }
         const messages = await Message.findAll({
+            where: whereClause,
             include: [{
                 model: User,
                 attributes: ['firstName', 'lastName']//Join the User table
             }],
-            order:[['createdAt', 'ASC']]
+            order:[['createdAt', 'DESC']]
         });
         res.json(messages);
     }
