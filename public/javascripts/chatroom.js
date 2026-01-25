@@ -380,6 +380,9 @@ function handleSearch() {
  */
 function clearSearch() {
     searchQuery = '';
+    lastUpdate = null;
+
+
     const searchInput = document.getElementById('searchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
     const searchSection = document.querySelector('.search-section');

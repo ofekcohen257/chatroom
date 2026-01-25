@@ -50,49 +50,56 @@ exports.deleteMessage = async (req, res) => {
     }
 };
 
-exports.getMessages = async (req, res) =>
-{
-    try
-    {
+exports.getMessages = async (req, res) => {
+    try {
         const { q, lastUpdate } = req.query;
-        let whereClause = {};
+        // 1. CAPTURE TIME IMMEDIATELY (Prevents race conditions)
+        const currentRequestTime = new Date().toISOString();
 
+        let whereClause = {};
         if (q) {
-            // If there is a search term, add the "LIKE" filter to our object
-            whereClause.content = {[Op.like]: `%${q}%`};
-        } else if (lastUpdate) {
-            whereClause.updatedAt = {
-                [Op.gt]: new Date(lastUpdate)
-            };
+            whereClause.content = { [Op.iLike]: `%${q}%` }; // iLike is better for search
         }
 
-        const messages = await Message.findAll({
-            where: whereClause,
-            include: [{
-                model: User,
-                attributes: ['firstName', 'lastName']//Join the User table
-            }],
-            order:[['createdAt', 'DESC']]
-        });
+        let needsRefresh = true;
 
-        const timestamp = new Date().toISOString();
+        // 2. SMART CHECK: Did anything change (New, Edit, or Delete)?
+        if (lastUpdate && !q) {
+            const changedCount = await Message.count({
+                paranoid: false, // Must check soft-deleted for this to work!
+                where: {
+                    [Op.or]: [
+                        { updatedAt: { [Op.gt]: new Date(lastUpdate) } },
+                        { deletedAt: { [Op.gt]: new Date(lastUpdate) } }
+                    ]
+                }
+            });
+            needsRefresh = changedCount > 0;
+        }
 
-
-        if (lastUpdate && messages.length === 0) {
+        // 3. EXIT EARLY: Save server resources if no changes
+        if (!needsRefresh && !q) {
             return res.json({
                 hasUpdates: false,
-                timestamp
+                timestamp: currentRequestTime
             });
         }
 
+        // 4. FETCH THE NEW STATE:
+        const messages = await Message.findAll({
+            where: whereClause,
+            include: [{ model: User, attributes: ['firstName', 'lastName'] }],
+            order: [['createdAt', 'DESC']]
+        });
+
         res.json({
             messages,
-            timestamp,
+            timestamp: currentRequestTime,
             hasUpdates: true
         });
-    }
-    catch (error)
-    {
+
+    } catch (error) {
+        console.error("Fetch Error:", error);
         res.status(500).json({ error: 'Failed to retrieve messages' });
     }
 };
