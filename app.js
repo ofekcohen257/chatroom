@@ -7,6 +7,7 @@ const path = require('path');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
 const session = require('express-session');
+const flash = require('connect-flash');
 
 const sequelize = require('./models/index');
 require('./models/user');    // Just importing them registers them with sequelize
@@ -16,8 +17,8 @@ require('./models/message');
 const loginRouter = require('./routes/auth/login');
 const registerRouter = require('./routes/auth/register');
 const authApiRouter = require('./routes/auth/api');
-const chatroomRouter = require('./routes/chatroom/chatroom');
-const chatroomApiRouter = require('./routes/chatroom/api');
+const chatroomRouter = require('./routes/chatroom');
+const messageActionRouter = require('./routes/messages/index');
 
 // Load error controller
 const errorController = require('./controllers/errors');
@@ -60,6 +61,21 @@ app.use(session({
         secure: false // Set to true in production with HTTPS
     }
 }));
+app.use(flash());
+
+// This "Global Variables" middleware makes these variables
+// available to Person B in the EJS without you passing them every time.
+app.use((req, res, next) => {
+    res.locals.errorMessage = req.flash('error');
+    res.locals.successMessage = req.flash('success');
+    // Also helpful: make the user session available everywhere
+    res.locals.user = req.session.userId ? {
+        id: req.session.userId,
+        firstName: req.session.userFirstName,
+        lastName: req.session.userLastName
+    } : null;
+    next();
+});
 
 console.log('Server started with MariaDB persistence!');
 
@@ -67,6 +83,7 @@ console.log('Server started with MariaDB persistence!');
 app.use('/', loginRouter);
 app.use('/register', registerRouter);
 app.use('/chatroom', chatroomRouter);
+app.use('/chatroom', messageActionRouter);
 
 // ===== API ROUTES (REST - JSON Responses) =====
 app.use('/register', authApiRouter);

@@ -11,14 +11,23 @@ const Message = sequelize.define('Message', {
     },
     content: {
         type: DataTypes.TEXT,
+        allowNull: false,
+        validate: {
+            notEmpty: true // prevents saving ""
+        }
+    },
+    // link the message to a specific user
+    userId: {
+        type: DataTypes.INTEGER,
         allowNull: false
     }
 }, {
-    paranoid: true, // This enables soft deletes (deletedAt)
+    paranoid: true,
     timestamps: true
 });
 
 // Relationships: 1 User has Many Messages
+// This part is perfect!
 User.hasMany(Message, { foreignKey: 'userId' });
 Message.belongsTo(User, { foreignKey: 'userId' });
 
