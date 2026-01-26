@@ -24,17 +24,11 @@ const REGISTER_TIMEOUT = 30;
  * @param {Object} res - Express response object
  */
 exports.showLoginPage = (req, res) => {
-    const successMessage = req.cookies.registrationSuccess || null;
-
-    if (successMessage) {
-        res.clearCookie('registrationSuccess');
-    }
-
     res.render('login', {
         pageTitle: 'My ChatRoom',
         path: '/login',
-        successMessage: successMessage,
-        error: null
+        successMessage: req.flash('success')[0] || null,
+        error: req.flash('error')[0] || null
     });
 };
 
@@ -58,34 +52,22 @@ exports.login = async (req, res) => {
         // We keep basic validation here for better UX (avoid database query for obvious errors)
         
         if (!email || !password) {
-            return res.status(401).render('login', {
-                pageTitle: 'My ChatRoom',
-                path: '/login',
-                error: 'Email and password are required',
-                successMessage: null
-            });
+            req.flash('error', 'Email and password are required');
+            return res.redirect('/');
         }
 
         const user = await User.findOne({ where: { email } });
 
         if (!user) {
-            return res.status(401).render('login', {
-                pageTitle: 'My ChatRoom',
-                path: '/login',
-                error: 'Invalid email or password',
-                successMessage: null
-            });
+            req.flash('error', 'Invalid email or password');
+            return res.redirect('/');
         }
 
         // Verify password using bcrypt
         const isValidPassword = await bcrypt.compare(password, user.password);
         if (!isValidPassword) {
-            return res.status(401).render('login', {
-                pageTitle: 'My ChatRoom',
-                path: '/login',
-                error: 'Invalid email or password',
-                successMessage: null
-            });
+            req.flash('error', 'Invalid email or password');
+            return res.redirect('/');
         }
 
         // Set session - User is now logged in
@@ -98,23 +80,16 @@ exports.login = async (req, res) => {
         req.session.save((err) => {
             if (err) {
                 console.error('Session save error:', err);
-                return res.status(500).render('login', {
-                    pageTitle: 'My ChatRoom',
-                    path: '/login',
-                    error: 'Login failed. Please try again.',
-                    successMessage: null
-                });
+                req.flash('error', 'Login failed. Please try again.');
+                return res.redirect('/');
             }
             res.redirect('/chatroom');
         });
 
     } catch (err) {
-        res.status(400).render('login', {
-            pageTitle: 'My ChatRoom',
-            path: '/login',
-            error: err.message || 'An error occurred during login',
-            successMessage: null
-        });
+        console.error('Login error:', err);
+        req.flash('error', 'An error occurred during login');
+        res.redirect('/');
     }
 };
 

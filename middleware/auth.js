@@ -60,7 +60,7 @@ exports.redirectIfAuth = (req, res, next) => {
  */
 exports.isMessageAuthor = async (req, res, next) => {
     try {
-        // IMPROVED: Checks params.id, body.id, OR body.messageId for maximum compatibility
+
         const messageId = req.params.id || req.body.id || req.body.messageId;
 
         const message = await Message.findByPk(messageId);
