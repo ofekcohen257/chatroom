@@ -36,7 +36,9 @@ const loginRouter = require('./routes/auth/login');
 const registerRouter = require('./routes/auth/register');
 const authApiRouter = require('./routes/auth/api');
 const chatroomRouter = require('./routes/chatroom/chatroom');
+
 const messageActionRouter = require('./routes/messages/index');
+const messageApiRouter = require('./routes/messages/api');
 
 // Load error controller
 const errorController = require('./controllers/errors');
@@ -173,6 +175,7 @@ app.use('/chatroom', messageActionRouter);
  * API routes - REST endpoints with JSON responses
  */
 app.use('/register', authApiRouter);
+app.use('/chatroom/api/messages', messageApiRouter);
 
 // ===== ERROR HANDLING =====
 
