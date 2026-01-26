@@ -128,7 +128,7 @@ exports.getMessages = async (req, res) => {
 
         let whereClause = {};
         if (q) {
-            whereClause.content = { [Op.like]: `%${q}%` }; // iLike is better for search
+            whereClause.content = { [Op.like]: `%${q}%` };
         }
 
         let needsRefresh = true;
