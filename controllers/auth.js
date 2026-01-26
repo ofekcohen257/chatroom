@@ -1,9 +1,12 @@
 /**
  * @fileoverview Authentication controller handling login, registration, and email validation.
+ * Implements POST-Redirect-GET pattern for form submissions with flash messages.
+ * Registration uses a two-stage process with cookie-based state management and 30-second timeout.
  * @module controllers/auth
  * @requires models/user
  * @requires bcrypt
  */
+
 
 'use strict';
 
@@ -12,16 +15,31 @@ const bcrypt = require('bcrypt');
 
 /**
  * Registration timeout in seconds (30 seconds as per requirements).
+ * Enforced from initial Stage 1 submission, not reset on navigation.
  * @constant {number}
  */
 const REGISTER_TIMEOUT = 30;
 
 /**
  * Displays the login page.
- * Clears registration success cookie if present.
+ * Retrieves and displays flash messages for errors and success notifications.
+ * Flash messages are automatically cleared after being read.
+ *
  * @function showLoginPage
  * @param {Object} req - Express request object
+ * @param {Function} req.flash - Flash message function (provided by connect-flash middleware)
  * @param {Object} res - Express response object
+ * @returns {void} Renders the login view
+ *
+ * @example
+ * // Success message after registration
+ * GET /login
+ * // Displays: "You are now registered"
+ *
+ * @example
+ * // Error message after failed login
+ * POST /login (invalid credentials) -> redirects to GET /login
+ * // Displays: "Invalid email or password"
  */
 exports.showLoginPage = (req, res) => {
     res.render('login', {
@@ -35,14 +53,38 @@ exports.showLoginPage = (req, res) => {
 /**
  * Handles user login POST request.
  * Validates credentials, verifies password with bcrypt, and creates session.
+ * Uses POST-Redirect-GET pattern: all errors result in flash message + redirect.
+ *
  * @async
  * @function login
  * @param {Object} req - Express request object
  * @param {Object} req.body - Request body
- * @param {string} req.body.email - User email address
- * @param {string} req.body.password - User password
+ * @param {string} req.body.email - User email address (will be sanitized by model)
+ * @param {string} req.body.password - User password (plain text, will be compared with bcrypt)
+ * @param {Object} req.session - Express session object
+ * @param {Function} req.flash - Flash message function
  * @param {Object} res - Express response object
- * @returns {Promise<void>}
+ * @returns {Promise<void>} Redirects to /chatroom on success, / on failure
+ *
+ * @throws {Error} Logs error to console but does not throw (handles gracefully with redirect)
+ *
+ * @example
+ * // Successful login
+ * POST /login
+ * Body: { email: "user@example.com", password: "secret123" }
+ * Response: 302 redirect to /chatroom
+ *
+ * @example
+ * // Failed login - invalid credentials
+ * POST /login
+ * Body: { email: "wrong@example.com", password: "wrong" }
+ * Response: 302 redirect to / with flash error "Invalid email or password"
+ *
+ * @example
+ * // Failed login - missing fields
+ * POST /login
+ * Body: { email: "", password: "" }
+ * Response: 302 redirect to / with flash error "Email and password are required"
  */
 exports.login = async (req, res) => {
     try {
@@ -96,11 +138,30 @@ exports.login = async (req, res) => {
 /**
  * Displays the registration page.
  * Restores form data from cookie if available and not expired.
+ * Shows timeout error message if user reloads page after registration timeout expires.
+ * Supports two-stage registration process (Stage 1: personal info, Stage 2: password).
+ *
  * @function showRegistrationPage
  * @param {Object} req - Express request object
  * @param {Object} req.cookies - Request cookies
- * @param {string} [req.cookies.registrationData] - Registration data cookie
+ * @param {string} [req.cookies.registrationData] - JSON string containing registration data
  * @param {Object} res - Express response object
+ * @returns {void} Renders the registration view
+ *
+ * @example
+ * // Fresh registration (no cookie)
+ * GET /register
+ * // Renders: Stage 1 form (empty fields)
+ *
+ * @example
+ * // Mid-registration with valid cookie
+ * GET /register (with valid registrationData cookie)
+ * // Renders: Stage 2 form (password fields) with pre-filled data
+ *
+ * @example
+ * // Expired registration cookie
+ * GET /register (with expired registrationData cookie)
+ * // Renders: Stage 1 form with error "Registration timeout expired. Please start again."
  */
 exports.showRegistrationPage = (req, res) => {
     const registrationDataCookie = req.cookies.registrationData;
@@ -145,14 +206,33 @@ exports.showRegistrationPage = (req, res) => {
 
 /**
  * Validates email availability via AJAX endpoint.
- * Checks if email already exists in the database.
+ * Checks if email already exists in the database (Stage 1 validation).
+ * Returns JSON response for client-side handling.
+ *
  * @async
  * @function validateEmail
  * @param {Object} req - Express request object
  * @param {Object} req.body - Request body
- * @param {string} req.body.email - Email address to validate
+ * @param {string} req.body.email - Email address to validate (will be sanitized by model)
  * @param {Object} res - Express response object
- * @returns {Promise<void>}
+ * @returns {Promise<void>} JSON response indicating availability
+ *
+ * @example
+ * // Email available
+ * POST /register/validate
+ * Body: { email: "new@example.com" }
+ * Response: 200 { success: true }
+ *
+ * @example
+ * // Email already in use
+ * POST /register/validate
+ * Body: { email: "existing@example.com" }
+ * Response: 400 { message: "this email is already in use, please choose another one" }
+ *
+ * @example
+ * // Server error
+ * POST /register/validate
+ * Response: 500 { message: "An error occurred during validation" }
  */
 exports.validateEmail = async (req, res) => {
     const { email } = req.body;
@@ -181,17 +261,42 @@ exports.validateEmail = async (req, res) => {
 /**
  * Stores registration data in a cookie after Stage 1 validation.
  * Preserves original timestamp to enforce 30-second timeout from initial submission.
+ * Prevents timeout extension by preserving timestamp when user navigates back/forth.
+ *
+ * Cookie lifetime (90 seconds) exceeds registration timeout (30 seconds) to allow
+ * server to detect expired registrations and show appropriate error messages.
+ *
  * @function storeRegistrationData
  * @param {Object} req - Express request object
  * @param {Object} req.body - Request body
- * @param {string} req.body.firstName - User's first name
- * @param {string} req.body.lastName - User's last name
- * @param {string} req.body.email - User's email address
- * @param {boolean} [req.body.stage2] - Whether user is on stage 2
+ * @param {string} req.body.firstName - User's first name (will be sanitized by model)
+ * @param {string} req.body.lastName - User's last name (will be sanitized by model)
+ * @param {string} req.body.email - User's email address (will be sanitized by model)
+ * @param {boolean} [req.body.stage2] - Whether user is on stage 2 (true) or going back to stage 1 (false)
  * @param {Object} req.cookies - Request cookies
  * @param {string} [req.cookies.registrationData] - Existing registration data cookie
  * @param {Object} res - Express response object
- * @returns {void}
+ * @returns {void} JSON response indicating success or failure
+ *
+ * @example
+ * // Stage 1 submission (new registration)
+ * POST /register/store
+ * Body: { firstName: "John", lastName: "Doe", email: "john@example.com" }
+ * Response: 200 { success: true }
+ * Cookie: registrationData={ firstName, lastName, email, stage2: true, timestamp: 1234567890 }
+ *
+ * @example
+ * // Going back from Stage 2 to Stage 1 (preserves timestamp)
+ * POST /register/store
+ * Body: { firstName: "John", lastName: "Doe", email: "john@example.com", stage2: false }
+ * Response: 200 { success: true }
+ * Cookie: registrationData={ ..., timestamp: <original_timestamp> } // NOT reset
+ *
+ * @example
+ * // Attempting to go back after timeout
+ * POST /register/store
+ * Body: { stage2: false } (no existing cookie)
+ * Response: 400 { success: false, message: "Registration timeout expired...", timeout: true }
  */
 exports.storeRegistrationData = (req, res) => {
     try {
@@ -267,20 +372,50 @@ exports.storeRegistrationData = (req, res) => {
 };
 
 /**
- * Handles final registration POST request (REST API endpoint).
- * Validates timeout, checks email uniqueness, creates user, and clears registration cookie.
+ * Handles final registration POST request (REST API endpoint - Stage 2).
+ * Validates timeout, checks email uniqueness (race condition protection),
+ * creates user with hashed password, and sets success cookie for login page.
+ *
+ * Includes double-check for email existence to prevent concurrent registration conflicts.
+ *
  * @async
  * @function register
  * @param {Object} req - Express request object
  * @param {Object} req.body - Request body
  * @param {string} req.body.email - User email address
- * @param {string} req.body.password - User password
+ * @param {string} req.body.password - User password (plain text, will be hashed by model)
  * @param {string} req.body.firstName - User's first name
  * @param {string} req.body.lastName - User's last name
  * @param {Object} req.cookies - Request cookies
- * @param {string} [req.cookies.registrationData] - Registration data cookie
+ * @param {string} [req.cookies.registrationData] - Registration data cookie with timestamp
  * @param {Object} res - Express response object
- * @returns {Promise<void>}
+ * @returns {Promise<void>} JSON response with success or error details
+ *
+ * @example
+ * // Successful registration
+ * POST /register
+ * Body: { email: "new@example.com", password: "secret", firstName: "John", lastName: "Doe" }
+ * Cookies: registrationData (valid, not expired)
+ * Response: 201 { success: true, message: "Registration successful", user: { id, email } }
+ *
+ * @example
+ * // Timeout expired
+ * POST /register
+ * Body: { ... }
+ * Cookies: registrationData (expired or missing)
+ * Response: 400 { success: false, message: "Registration timeout expired...", timeout: true }
+ *
+ * @example
+ * // Email taken by concurrent registration
+ * POST /register
+ * Body: { email: "taken@example.com", ... }
+ * Response: 400 { success: false, message: "this email is already in use...", emailExists: true }
+ *
+ * @example
+ * // Validation error (e.g., password too long)
+ * POST /register
+ * Body: { password: "x".repeat(100), ... }
+ * Response: 400 { success: false, message: "Password must be between 1 and 72 characters" }
  */
 exports.register = async (req, res) => {
     try {
