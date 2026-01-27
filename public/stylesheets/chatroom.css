@@ -100,7 +100,7 @@ html, body {
 /* Messages List */
 #messagesList {
     display: flex;
-    flex-direction: column-reverse; /* Newest at top */
+    flex-direction: column; /* Newest at top */
 }
 
 .message {

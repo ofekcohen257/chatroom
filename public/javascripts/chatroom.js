@@ -525,8 +525,8 @@ function renderMessages(messages) {
     // Attach event listeners to edit/delete buttons
     attachMessageEventListeners();
 
-    // Scroll to bottom
-    scrollToBottom();
+    // Scroll to the top
+    scrollToTop();
 }
 
 /**
@@ -649,14 +649,15 @@ function formatTimestamp(timestamp) {
 }
 
 /**
- * Scrolls the messages container to the bottom.
- * Used to show the most recent messages.
- * @function scrollToBottom
+ * Scrolls the messages container to the top.
+ * Used to show the most recent messages since they are in descending order (newest first).
+ * Messages are displayed with newest at the top as per backend ordering (createdAt DESC).
+ * @function scrollToTop
  */
-function scrollToBottom() {
+function scrollToTop() {
     const messagesContainer = document.getElementById('messagesContainer');
     if (messagesContainer) {
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        messagesContainer.scrollTop = 0;
     }
 }
 
